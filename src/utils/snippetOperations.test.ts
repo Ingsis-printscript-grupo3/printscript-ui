@@ -405,10 +405,6 @@ test('HttpSnippetOperations rule and helper methods work', async () => {
   const formatted = await ops.formatSnippet('let a = 1;');
   assert(typeof formatted === 'string');
 
-  const testCases = await ops.getTestCases();
-  assert(Array.isArray(testCases));
-  assert(testCases.length >= 2);
-
   const friends = await ops.getUserFriends();
   assert(friends.users.length > 0);
 });
@@ -467,4 +463,70 @@ test('apiClient uses relative paths when no base url is configured', async () =>
   await apiClient.delete('/snippets/abc');
 
   assert.equal(requestUrl, '/snippets/abc');
+});
+
+// responde lo que se le pida y anota cada pedido
+function recordRequests(status: number, body?: unknown) {
+  const requests: { method: string; url: string; body?: unknown }[] = [];
+  globalThis.fetch = async (url: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    requests.push({
+      method: init?.method ?? '',
+      url: String(url),
+      body: init?.body ? JSON.parse(String(init.body)) : undefined,
+    });
+    return new Response(body === undefined ? null : JSON.stringify(body), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  };
+  return requests;
+}
+
+test('tests are listed and removed under their snippet', async () => {
+  const listRequests = recordRequests(200, [{ id: 't1', name: 'one', input: [], output: [] }]);
+  const ops = new HttpSnippetOperations();
+
+  assert.equal((await ops.getTestCases('s1')).length, 1);
+  assert.deepEqual(listRequests, [{ method: 'GET', url: '/snippets/s1/tests', body: undefined }]);
+
+  const removeRequests = recordRequests(204);
+  await ops.removeTestCase('s1', 't1');
+
+  assert.deepEqual(removeRequests, [{ method: 'DELETE', url: '/snippets/s1/tests/t1', body: undefined }]);
+});
+
+test('saving a test creates it without id and replaces it with id', async () => {
+  const requests = recordRequests(201, { id: 't1', name: 'one', input: ['a'], output: [] });
+  const ops = new HttpSnippetOperations();
+
+  await ops.postTestCase('s1', { name: 'one', input: ['a'] });
+  await ops.postTestCase('s1', { id: 't1', name: 'one', input: ['a'], status: 'PASSED' });
+
+  const body = { name: 'one', input: ['a'], output: [] };
+  assert.deepEqual(requests, [
+    { method: 'POST', url: '/snippets/s1/tests', body },
+    { method: 'PUT', url: '/snippets/s1/tests/t1', body },
+  ]);
+});
+
+test('running a test sends inputs and expected outputs and returns what happened', async () => {
+  const result = { status: 'ERROR', outputs: ['a'], errors: [{ message: 'boom', line: 1, column: 2 }] };
+  const requests = recordRequests(200, result);
+
+  const actual = await new HttpSnippetOperations().testSnippet('s1', { name: 'x', input: ['a'], output: ['b'] });
+
+  assert.deepEqual(actual, result);
+  assert.deepEqual(requests, [
+    { method: 'POST', url: '/snippets/s1/tests/run', body: { input: ['a'], output: ['b'] } },
+  ]);
+});
+
+test('a test that cannot be listed, saved, removed or run fails instead of pretending', async () => {
+  recordRequests(403, { error: 'Solo el owner puede modificar los tests del snippet' });
+  const ops = new HttpSnippetOperations();
+
+  await assert.rejects(() => ops.getTestCases('s1'), HttpError);
+  await assert.rejects(() => ops.postTestCase('s1', { name: 'one' }), /Solo el owner/);
+  await assert.rejects(() => ops.removeTestCase('s1', 't1'), HttpError);
+  await assert.rejects(() => ops.testSnippet('s1', {}), HttpError);
 });

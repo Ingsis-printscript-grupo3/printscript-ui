@@ -1,12 +1,10 @@
 import type {ComplianceEnum, CreateSnippet, PaginatedSnippets, Snippet, UpdateSnippet} from './snippet.ts';
 import type {PaginatedUsers} from "./users.ts";
-import type {TestCase} from "../types/TestCase.ts";
-import type {TestCaseResult} from "./queries.tsx";
+import type {TestCase, TestRunResult} from "../types/TestCase.ts";
 import type {FileType} from "../types/FileType.ts";
 import type {Rule} from "../types/Rule.ts";
 import {apiClient, HttpError} from "./apiClient.ts";
 import autoBind from "auto-bind";
-import {v4 as uuidv4} from "uuid";
 
 export interface SnippetOperations {
   listSnippetDescriptors(page: number, pageSize: number, snippetName?: string): Promise<PaginatedSnippets>;
@@ -25,17 +23,17 @@ export interface SnippetOperations {
 
   getLintingRules(): Promise<Rule[]>;
 
-  getTestCases(): Promise<TestCase[]>;
+  getTestCases(snippetId: string): Promise<TestCase[]>;
 
   formatSnippet(snippet: string): Promise<string>;
 
-  postTestCase(testCase: Partial<TestCase>): Promise<TestCase>;
+  postTestCase(snippetId: string, testCase: Partial<TestCase>): Promise<TestCase>;
 
-  removeTestCase(id: string): Promise<string>;
+  removeTestCase(snippetId: string, testId: string): Promise<string>;
 
   deleteSnippet(id: string): Promise<string>;
 
-  testSnippet(testCase: Partial<TestCase>): Promise<TestCaseResult>;
+  testSnippet(snippetId: string, testCase: Partial<TestCase>): Promise<TestRunResult>;
 
   getFileTypes(): Promise<FileType[]>;
 
@@ -142,21 +140,6 @@ const INITIAL_LINTING_RULES: Rule[] = [
   },
 ];
 
-const INITIAL_TEST_CASES: TestCase[] = [
-  {
-    id: uuidv4(),
-    name: "Test Case 1",
-    input: ["A", "B"],
-    output: ["C", "D"],
-  },
-  {
-    id: uuidv4(),
-    name: "Test Case 2",
-    input: ["E", "F"],
-    output: ["G", "H"],
-  },
-];
-
 const DEFAULT_USERS: PaginatedUsers = {
   count: 5,
   page: 1,
@@ -249,12 +232,8 @@ function mapResponseToSnippet(
 export class HttpSnippetOperations implements SnippetOperations {
   private formattingRules: Rule[] = [...INITIAL_FORMATTING_RULES];
   private lintingRules: Rule[] = [...INITIAL_LINTING_RULES];
-  private readonly testCaseMap: Map<string, TestCase> = new Map();
 
   constructor() {
-    for (const tc of INITIAL_TEST_CASES) {
-      this.testCaseMap.set(tc.id, tc);
-    }
     autoBind(this);
   }
 
@@ -528,50 +507,37 @@ export class HttpSnippetOperations implements SnippetOperations {
     return `//Mocked format of snippet :) \n${snippet}`;
   }
 
-  async getTestCases(): Promise<TestCase[]> {
-    try {
-      const response = await apiClient.get<TestCase[]>('/test-cases');
-      if (Array.isArray(response)) {
-        return response;
-      }
-    } catch {
-      // fallback
-    }
-    return Array.from(this.testCaseMap.values());
+  // los tests cuelgan de su snippet. Ninguno de estos pedidos tiene respaldo: un test que no se guardo
+  // o no corrio se tiene que ver como error
+  async getTestCases(snippetId: string): Promise<TestCase[]> {
+    const response = await apiClient.get<TestCase[]>(`/snippets/${snippetId}/tests`);
+    if (!Array.isArray(response)) throw new Error('Unexpected response when listing the tests');
+    return response;
   }
 
-  async postTestCase(testCase: Partial<TestCase>): Promise<TestCase> {
-    try {
-      const response = await apiClient.post<TestCase>('/test-cases', testCase);
-      if (response && response.id) return response;
-    } catch {
-      // fallback
-    }
-    const id = testCase.id ?? uuidv4();
-    const newTestCase = { ...testCase, id } as TestCase;
-    this.testCaseMap.set(id, newTestCase);
-    return newTestCase;
+  // sin id es un test nuevo; con id se reemplaza el que ya esta
+  async postTestCase(snippetId: string, testCase: Partial<TestCase>): Promise<TestCase> {
+    const body = {name: testCase.name ?? '', input: testCase.input ?? [], output: testCase.output ?? []};
+    const response = testCase.id
+      ? await apiClient.put<TestCase>(`/snippets/${snippetId}/tests/${testCase.id}`, body)
+      : await apiClient.post<TestCase>(`/snippets/${snippetId}/tests`, body);
+    if (!response?.id) throw new Error('Unexpected response when saving the test');
+    return response;
   }
 
-  async removeTestCase(id: string): Promise<string> {
-    try {
-      await apiClient.delete(`/test-cases/${id}`);
-      return id;
-    } catch {
-      // fallback
-    }
-    this.testCaseMap.delete(id);
-    return id;
+  async removeTestCase(snippetId: string, testId: string): Promise<string> {
+    await apiClient.delete(`/snippets/${snippetId}/tests/${testId}`);
+    return testId;
   }
 
-  async testSnippet(_testCase?: Partial<TestCase>): Promise<TestCaseResult> {
-    try {
-      const response = await apiClient.post<{ result: TestCaseResult }>('/test-cases/run', _testCase);
-      if (response?.result) return response.result;
-    } catch {
-      // fallback
-    }
-    return "success";
+  // corre lo que hay en el formulario, guardado o no, contra la version guardada del snippet
+  async testSnippet(snippetId: string, testCase: Partial<TestCase>): Promise<TestRunResult> {
+    const response = await apiClient.post<TestRunResult>(`/snippets/${snippetId}/tests/run`, {
+      input: testCase.input ?? [],
+      output: testCase.output ?? [],
+    });
+    if (!response?.status) throw new Error('Unexpected response when running the test');
+    return response;
   }
 
   // que lenguajes hay lo decide el backend: sin respuesta no se inventa una lista

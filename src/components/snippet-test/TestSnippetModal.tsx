@@ -1,59 +1,57 @@
-import {Box,  Divider, IconButton, Tab, Tabs, Typography} from "@mui/material";
+import {Alert, Box, Divider, IconButton, Tab, Tabs, Typography} from "@mui/material";
 import {ModalWrapper} from "../common/ModalWrapper.tsx";
-import {SyntheticEvent, useState} from "react";
+import {useState} from "react";
 import {AddRounded} from "@mui/icons-material";
-import {useGetTestCases, usePostTestCase, useRemoveTestCase} from "../../utils/queries.tsx";
+import {useGetTestCases} from "../../utils/queries.tsx";
 import {TabPanel} from "./TabPanel.tsx";
-import {queryClient} from "../../App.tsx";
 
 type TestSnippetModalProps = {
+    snippetId: string
     open: boolean
     onClose: () => void
 }
 
-export const TestSnippetModal = ({open, onClose}: TestSnippetModalProps) => {
-    const [value, setValue] = useState(0);
+const NEW_TEST = "new";
 
-    const {data: testCases} = useGetTestCases();
-    const {mutateAsync: postTestCase} = usePostTestCase();
-    const {mutateAsync: removeTestCase} = useRemoveTestCase({
-        onSuccess: () => queryClient.invalidateQueries('testCases')
-    });
+export const TestSnippetModal = ({snippetId, open, onClose}: TestSnippetModalProps) => {
+    // el id del test elegido, o NEW_TEST. Sin eleccion se muestra el primero
+    const [chosen, setChosen] = useState<string>();
 
-    const handleChange = (_: SyntheticEvent, newValue: number) => {
-        setValue(newValue);
-    };
+    const {data: testCases, error, isLoading} = useGetTestCases(snippetId, open);
+
+    const exists = testCases?.some((testCase) => testCase.id === chosen);
+    const selected = chosen === NEW_TEST || exists ? chosen : testCases?.[0]?.id ?? NEW_TEST;
+    const test = testCases?.find((testCase) => testCase.id === selected);
 
     return (
         <ModalWrapper open={open} onClose={onClose}>
             <Typography variant={"h5"}>Test snippet</Typography>
+            <Typography variant={"caption"}>Tests run against the last saved version of the snippet.</Typography>
             <Divider/>
-            <Box mt={2} display="flex">
-                <Tabs
-                    orientation="vertical"
-                    variant="scrollable"
-                    value={value}
-                    onChange={handleChange}
-                    aria-label="Vertical tabs example"
-                    sx={{borderRight: 1, borderColor: 'divider'}}
-                >
-                    {testCases?.map((testCase) => (
-                        <Tab label={testCase.name}/>
-                    ))}
-                    <IconButton disableRipple onClick={() => setValue((testCases?.length ?? 0) + 1)}>
-                        <AddRounded />
-                    </IconButton>
-                </Tabs>
-                {testCases?.map((testCase, index) => (
-                    <TabPanel index={index} value={value} test={testCase}
-                              setTestCase={(tc) => postTestCase(tc)}
-                              removeTestCase={(i) => removeTestCase(i)}
-                    />
-                ))}
-                <TabPanel index={(testCases?.length ?? 0) + 1} value={value}
-                          setTestCase={(tc) => postTestCase(tc)}
-                />
-            </Box>
+            {error && <Alert severity={"error"}>Could not load the tests: {error.message}</Alert>}
+            {isLoading && <Typography>Loading tests...</Typography>}
+            {testCases && (
+                <Box mt={2} display="flex" maxHeight={"65vh"} overflow={"auto"}>
+                    <Box display="flex" flexDirection="column" sx={{borderRight: 1, borderColor: 'divider'}}>
+                        <Tabs
+                            orientation="vertical"
+                            variant="scrollable"
+                            value={test ? test.id : false}
+                            onChange={(_, id: string) => setChosen(id)}
+                            aria-label="Snippet tests"
+                        >
+                            {testCases.map((testCase) => (
+                                <Tab key={testCase.id} value={testCase.id} label={testCase.name}/>
+                            ))}
+                        </Tabs>
+                        <IconButton aria-label={"New test"} disableRipple onClick={() => setChosen(NEW_TEST)}>
+                            <AddRounded/>
+                        </IconButton>
+                    </Box>
+                    {/* la key hace que el formulario arranque de nuevo al cambiar de test */}
+                    <TabPanel key={selected} snippetId={snippetId} test={test} onSaved={setChosen}/>
+                </Box>
+            )}
         </ModalWrapper>
     )
 }
