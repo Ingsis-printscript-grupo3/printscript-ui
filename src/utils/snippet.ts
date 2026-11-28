@@ -17,6 +17,13 @@ export type CreateSnippet = {
 
 export type CreateSnippetWithLang = CreateSnippet & { language: string }
 
+export type DownloadVersion = 'ORIGINAL' | 'FORMATTED'
+
+export type SnippetFile = {
+  fileName: string;
+  content: Blob;
+}
+
 export type UpdateSnippet = {
   content: string
 }

@@ -206,13 +206,14 @@ test('HttpSnippetOperations.listSnippetDescriptors maps array of summaries and n
   assert.equal(first.id, 'uuid-1');
   assert.equal(first.name, 'Snippet One');
   assert.equal(first.language, 'printscript');
-  assert.equal(first.extension, 'ps');
+  // el listado no trae la extension: la UI ya no la inventa segun el lenguaje
+  assert.equal(first.extension, '');
   assert.equal(first.author, 'author-1');
   assert.equal(first.compliance, 'not-compliant');
 
   const second = result.snippets[1];
   assert.equal(second.id, 'uuid-2');
-  assert.equal(second.extension, 'py');
+  assert.equal(second.extension, '');
   assert.equal(second.author, 'author-2');
   assert.equal(second.compliance, 'compliant');
 });
@@ -529,4 +530,37 @@ test('a test that cannot be listed, saved, removed or run fails instead of prete
   await assert.rejects(() => ops.postTestCase('s1', { name: 'one' }), /Solo el owner/);
   await assert.rejects(() => ops.removeTestCase('s1', 't1'), HttpError);
   await assert.rejects(() => ops.testSnippet('s1', {}), HttpError);
+});
+
+test('downloading asks for the chosen version with the user header and keeps the server file name', async () => {
+  setUserId('reader-1');
+  let requestUrl = '';
+  let userHeader = '';
+  globalThis.fetch = async (url: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    requestUrl = String(url);
+    userHeader = (init?.headers as Record<string, string>)['X-User-Id'];
+    return new Response('println(1);', {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/plain;charset=UTF-8',
+        'Content-Disposition': 'attachment; filename="ano.formatted.ps"; filename*=UTF-8\'\'a%C3%B1o.formatted.ps',
+      },
+    });
+  };
+
+  const file = await new HttpSnippetOperations().downloadSnippet('s1', 'FORMATTED');
+
+  assert.equal(requestUrl, '/snippets/s1/download?version=FORMATTED');
+  assert.equal(userHeader, 'reader-1');
+  assert.equal(file.fileName, 'año.formatted.ps');
+  assert.equal(await file.content.text(), 'println(1);');
+});
+
+test('a download the backend rejects fails with its reason', async () => {
+  recordRequests(422, { error: 'El snippet no es valido', errors: [{ message: 'Expected ;', line: 2, column: 11 }] });
+
+  await assert.rejects(
+    () => new HttpSnippetOperations().downloadSnippet('s1', 'FORMATTED'),
+    /Expected ; \(line 2, col 11\)/
+  );
 });

@@ -1,3 +1,4 @@
+import {DownloadVersion, SnippetFile} from "../snippet.ts";
 import {SnippetOperations} from '../snippetOperations'
 import {FakeSnippetStore} from './fakeSnippetStore'
 import {CreateSnippet, PaginatedSnippets, Snippet, UpdateSnippet} from '../snippet'
@@ -100,6 +101,13 @@ export class FakeSnippetOperations implements SnippetOperations {
     return new Promise(resolve => {
       setTimeout(() => resolve(this.fakeStore.testSnippet()), DELAY)
     })
+  }
+
+  downloadSnippet(snippetId: string, version: DownloadVersion): Promise<SnippetFile> {
+    const snippet = this.fakeStore.getSnippetById(snippetId)
+    if (!snippet) return Promise.reject(new Error(`Snippet with id ${snippetId} not found`))
+    const suffix = version === "FORMATTED" ? ".formatted" : ""
+    return Promise.resolve({fileName: `${snippet.name}${suffix}.ps`, content: new Blob([snippet.content])})
   }
 
   deleteSnippet(id: string): Promise<string> {

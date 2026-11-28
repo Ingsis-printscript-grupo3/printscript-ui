@@ -1,5 +1,5 @@
 import {useMutation, UseMutationResult, useQuery, useQueryClient} from 'react-query';
-import {CreateSnippet, PaginatedSnippets, Snippet, UpdateSnippet} from './snippet.ts';
+import {CreateSnippet, DownloadVersion, PaginatedSnippets, Snippet, SnippetFile, UpdateSnippet} from './snippet.ts';
 import {HttpSnippetOperations, SnippetOperations} from "./snippetOperations.ts";
 import {PaginatedUsers} from "./users.ts";
 import {TestCase, TestRunResult} from "../types/TestCase.ts";
@@ -161,6 +161,14 @@ export const useDeleteSnippet = ({onSuccess}: {onSuccess: () => void}) => {
   );
 }
 
+
+export const useDownloadSnippet = (snippetId: string) => {
+  const snippetOperations = useSnippetsOperations()
+
+  return useMutation<SnippetFile, Error, DownloadVersion>(
+      version => snippetOperations.downloadSnippet(snippetId, version)
+  );
+}
 
 export const useGetFileTypes = () => {
   const snippetOperations = useSnippetsOperations()

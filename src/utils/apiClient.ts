@@ -91,10 +91,11 @@ function extractHeaders(headersInit?: HeadersInit): Record<string, string> {
   return result;
 }
 
-export async function apiFetch<T = unknown>(
+// hace el pedido con los headers de la API y falla con HttpError. Devuelve la respuesta sin leer
+export async function apiRequest(
   endpoint: string,
   options: RequestInit = {}
-): Promise<T> {
+): Promise<Response> {
   const baseUrl = getBaseUrl();
   const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
   const url =
@@ -198,6 +199,15 @@ export async function apiFetch<T = unknown>(
 
     throw new HttpError(response.status, errorMessage, errorBody);
   }
+
+  return response;
+}
+
+export async function apiFetch<T = unknown>(
+  endpoint: string,
+  options: RequestInit = {}
+): Promise<T> {
+  const response = await apiRequest(endpoint, options);
 
   if (response.status === 204 || response.status === 205) {
     return undefined as unknown as T;
