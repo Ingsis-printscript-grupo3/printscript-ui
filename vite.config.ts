@@ -15,14 +15,13 @@ export default defineConfig(({ mode }) => {
       'process.env.BACKEND_URL': JSON.stringify(env.BACKEND_URL)
     },
     plugins: [react()],
-    // en desarrollo (y en vite preview) Vite reparte las rutas de la API como lo hace nginx en las VMs,
+    // en desarrollo (y en vite preview) Vite reparte las rutas de la API. En las VMs ese papel es de nginx,
     // que se configura en el repo snippet-searcher-infra. La UI siempre le pide a su propio origen
     server: {
       proxy: {
         '/users': to(permissionService),
         '/snippets': to(snippetService),
         '/file-types': to(snippetService),
-        '/formattings': to(snippetService),
         // con la barra: /rules a secas es una pantalla de la UI
         '^/rules/': to(snippetService),
         // se va cuando los tests cuelguen de /snippets/{id}/tests

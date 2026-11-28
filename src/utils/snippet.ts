@@ -39,6 +39,8 @@ export const getFileLanguage = (fileTypes: FileType[], fileExt?: string): FileTy
   return fileTypes.find((x) => {
     const xExt = x.extension.toLowerCase().replace(/^\./, '');
     if (xExt === cleanExt) return true;
+    // .prs tambien se usa para archivos PrintScript y /file-types declara una sola extension (ps):
+    // sin este alias, subir un .prs daria lenguaje no soportado
     return (cleanExt === 'ps' || cleanExt === 'prs') && (xExt === 'ps' || xExt === 'prs');
   });
 };
