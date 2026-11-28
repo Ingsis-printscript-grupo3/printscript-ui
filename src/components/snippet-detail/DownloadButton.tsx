@@ -12,7 +12,8 @@ const saveFile = ({fileName, content}: SnippetFile) => {
     link.href = url;
     link.download = fileName;
     link.click();
-    URL.revokeObjectURL(url);
+    // se libera despues: no todos los navegadores terminan de leerlo dentro del click
+    setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 // US13: se elige entre el codigo como se escribio o pasado por las reglas de formato
