@@ -42,8 +42,10 @@ This will start the Vite development server. You can now open your browser and n
 ### Backend
 
 The UI calls the API on its own origin. In development, Vite forwards those routes to the services (see
-[vite.config.ts](vite.config.ts)); on the VMs, nginx does it. By default it expects `snippet-service` on
-`localhost:8080` and `permission-service` on `localhost:8081`. To use other addresses, set them in `.env`:
+[vite.config.ts](vite.config.ts)). On the VMs that is nginx's job, configured in `snippet-searcher-infra`: it
+currently forwards only `/snippets` and `/users`, so the other routes have to be added there before deploying
+the UI. By default the dev server expects `snippet-service` on `localhost:8080` and `permission-service` on
+`localhost:8081`. To use other addresses, set them in `.env`:
 
 ```
 SNIPPET_SERVICE_URL=http://localhost:9080
@@ -56,6 +58,14 @@ To use this UI in production you should use an optimized and static version, thi
 
 ```bash
 npm run build
+```
+
+## Tests
+
+The tests of the HTTP adapter run with Node's own test runner and need Node.js 22.6 or later:
+
+```bash
+npm test
 ```
 
 ## Cypress
