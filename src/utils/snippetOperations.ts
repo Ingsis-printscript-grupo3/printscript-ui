@@ -35,6 +35,8 @@ export interface SnippetOperations {
 
   deleteSnippet(id: string): Promise<string>;
 
+  getSharedSnippetIds(): Promise<string[]>;
+
   downloadSnippet(snippetId: string, version: DownloadVersion): Promise<SnippetFile>;
 
   testSnippet(snippetId: string, testCase: Partial<TestCase>): Promise<TestRunResult>;
@@ -144,35 +146,6 @@ const INITIAL_LINTING_RULES: Rule[] = [
   },
 ];
 
-const DEFAULT_USERS: PaginatedUsers = {
-  count: 5,
-  page: 1,
-  page_size: 10,
-  users: [
-    {
-      name: "Chona",
-      id: "1",
-    },
-    {
-      name: "Fede",
-      id: "2",
-    },
-    {
-      name: "Mateo",
-      id: "3",
-    },
-    {
-      name: "Tomi",
-      id: "4",
-    },
-    {
-      name: "Berrets",
-      id: "5",
-    },
-  ],
-};
-
-// el nombre lo decide el backend. filename* es el que conserva los acentos (RFC 5987)
 function fileNameOf(disposition: string | null): string {
   const encoded = disposition?.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
   if (encoded) return decodeURIComponent(encoded);
@@ -388,55 +361,32 @@ export class HttpSnippetOperations implements SnippetOperations {
     };
   }
 
+  // sin respaldo: si la busqueda falla se muestra, en vez de ofrecer usuarios inventados
   async getUserFriends(
     name: string = '',
     page: number = 0,
     pageSize: number = 10
   ): Promise<PaginatedUsers> {
-    try {
-      const query = new URLSearchParams();
-      if (name && name.trim() !== '') query.append('search', name.trim());
-      query.append('page', String(page));
-      query.append('page_size', String(pageSize));
-      const response = await apiClient.get<PaginatedUsers>(`/users?${query.toString()}`);
-      if (response && Array.isArray(response.users)) {
-        return {
-          page: response.page ?? page,
-          page_size: response.page_size ?? pageSize,
-          count: response.count ?? response.users.length,
-          users: response.users,
-        };
-      }
-    } catch {
-      // fallback when user endpoint is unavailable
-    }
-
-    const filtered = name
-      ? DEFAULT_USERS.users.filter((u) => u.name.toLowerCase().includes(name.toLowerCase()))
-      : DEFAULT_USERS.users;
-
-    return {
-      page,
-      page_size: pageSize,
-      count: filtered.length,
-      users: filtered,
-    };
+    const query = new URLSearchParams();
+    if (name && name.trim() !== '') query.append('search', name.trim());
+    query.append('page', String(page));
+    query.append('page_size', String(pageSize));
+    const response = await apiClient.get<PaginatedUsers>(`/users?${query.toString()}`);
+    if (!response || !Array.isArray(response.users)) throw new Error('Unexpected response from /users');
+    return response;
   }
 
   async shareSnippet(snippetId: string, userId: string): Promise<Snippet> {
-    try {
-      const response = await apiClient.post<SnippetResponseDto>(
-        `/snippets/${snippetId}/share`,
-        { userId }
-      );
-      if (response && response.id) return mapResponseToSnippet(response);
-    } catch {
-      // fallback
-    }
+    const response = await apiClient.post<SnippetResponseDto>(`/snippets/${snippetId}/share`, {userId});
+    if (!response?.id) throw new Error('Unexpected response when sharing the snippet');
+    return mapResponseToSnippet(response);
+  }
 
-    const snippet = await this.getSnippetById(snippetId);
-    if (!snippet) throw new Error(`Snippet with id ${snippetId} not found`);
-    return snippet;
+  // los snippets que otro compartio conmigo: sobre esos solo tengo lectura (US7)
+  async getSharedSnippetIds(): Promise<string[]> {
+    const response = await apiClient.get<SnippetSummaryDto[]>('/snippets?relation=SHARED');
+    if (!Array.isArray(response)) throw new Error('Unexpected response when listing the shared snippets');
+    return response.map((snippet) => String(snippet.id));
   }
 
   async getFormatRules(): Promise<Rule[]> {

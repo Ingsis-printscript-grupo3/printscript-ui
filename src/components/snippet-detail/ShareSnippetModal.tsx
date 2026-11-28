@@ -1,4 +1,4 @@
-import {Autocomplete, Box, Button, Divider, TextField, Typography} from "@mui/material";
+import {Alert, Autocomplete, Box, Button, Divider, TextField, Typography} from "@mui/material";
 import {ModalWrapper} from "../common/ModalWrapper.tsx";
 import {useGetUsers} from "../../utils/queries.tsx";
 import {useEffect, useState} from "react";
@@ -14,7 +14,8 @@ export const ShareSnippetModal = (props: ShareSnippetModalProps) => {
   const {open, onClose, onShare, loading} = props
   const [name, setName] = useState("")
   const [debouncedName, setDebouncedName] = useState("")
-  const {data, isLoading} = useGetUsers(debouncedName, 1, 5)
+  // las paginas empiezan en 0. Solo se busca con el modal abierto
+  const {data, isFetching, error} = useGetUsers(debouncedName, 0, 5, open)
   const [selectedUser, setSelectedUser] = useState<User | undefined>()
 
   useEffect(() => {
@@ -25,7 +26,7 @@ export const ShareSnippetModal = (props: ShareSnippetModalProps) => {
   }, [name])
 
   function handleSelectUser(newValue: User | null) {
-    newValue && setSelectedUser(newValue)
+    setSelectedUser(newValue ?? undefined)
   }
 
   return (
@@ -33,6 +34,7 @@ export const ShareSnippetModal = (props: ShareSnippetModalProps) => {
         <Typography variant={"h5"}>Share your snippet</Typography>
         <Divider/>
         <Box mt={2}>
+          {error && <Alert severity={"error"} sx={{mb: 2}}>Could not search users: {error.message}</Alert>}
           <Autocomplete
               renderInput={(params) => <TextField {...params} label="Type the user's name"/>}
               options={data?.users ?? []}
@@ -40,9 +42,9 @@ export const ShareSnippetModal = (props: ShareSnippetModalProps) => {
                   option.id === value.id
               }
               getOptionLabel={(option) => option.name}
-              loading={isLoading}
-              value={selectedUser}
-              onInputChange={(_: unknown, newValue: string | null) => newValue && setName(newValue)}
+              loading={isFetching}
+              value={selectedUser ?? null}
+              onInputChange={(_: unknown, newValue: string) => setName(newValue)}
               onChange={(_: unknown, newValue: User | null) => handleSelectUser(newValue)}
           />
           <Box mt={4} display={"flex"} width={"100%"} justifyContent={"flex-end"}>

@@ -7,6 +7,8 @@ import {useSnackbarContext} from "../../contexts/snackbarContext.tsx";
 
 type TabPanelProps = {
     snippetId: string;
+    // con lectura se pueden correr, pero no guardar ni borrar
+    readOnly: boolean;
     test?: TestCase;
     onSaved: (testId: string) => void;
 }
@@ -64,7 +66,7 @@ const RunResult = ({result}: { result: TestRunResult }) => (
     </Box>
 )
 
-export const TabPanel = ({snippetId, test, onSaved}: TabPanelProps) => {
+export const TabPanel = ({snippetId, readOnly, test, onSaved}: TabPanelProps) => {
     const [testData, setTestData] = useState<Partial<TestCase>>(test ?? {});
 
     const {createSnackbar} = useSnackbarContext();
@@ -105,16 +107,21 @@ export const TabPanel = ({snippetId, test, onSaved}: TabPanelProps) => {
                 </Typography>
             )}
             <Box display="flex" flexDirection="row" gap={1}>
-                {test && (
+                {test && !readOnly && (
                     <Button disabled={isRemoving} variant={"outlined"} color={"error"} startIcon={<Delete/>}
-                            onClick={() => removeTest(test.id, {onError: showError("Could not remove the test")})}>
+                            onClick={() => removeTest(test.id, {
+                                onSuccess: () => createSnackbar('success', "Test removed"),
+                                onError: showError("Could not remove the test"),
+                            })}>
                         Remove
                     </Button>
                 )}
-                <Button disabled={!testData.name?.trim() || isSaving} onClick={save} variant={"outlined"}
-                        startIcon={<Save/>}>
-                    Save
-                </Button>
+                {!readOnly && (
+                    <Button disabled={!testData.name?.trim() || isSaving} onClick={save} variant={"outlined"}
+                            startIcon={<Save/>}>
+                        Save
+                    </Button>
+                )}
                 <Button disabled={isRunning} variant={"contained"} startIcon={<BugReport/>} disableElevation
                         onClick={() => runTest(testData, {onError: showError("Could not run the test")})}>
                     Test
