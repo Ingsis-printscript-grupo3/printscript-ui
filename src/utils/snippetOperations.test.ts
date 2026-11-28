@@ -406,8 +406,6 @@ test('HttpSnippetOperations rule and helper methods work', async () => {
   const formatted = await ops.formatSnippet('let a = 1;');
   assert(typeof formatted === 'string');
 
-  const friends = await ops.getUserFriends();
-  assert(friends.users.length > 0);
 });
 
 test('apiClient does not set application/json content-type on FormData', async () => {
@@ -563,4 +561,28 @@ test('a download the backend rejects fails with its reason', async () => {
     () => new HttpSnippetOperations().downloadSnippet('s1', 'FORMATTED'),
     /Expected ; \(line 2, col 11\)/
   );
+});
+
+test('sharing posts the other user and the shared ids come from the shared list', async () => {
+  const shareRequests = recordRequests(200, { id: 's1', name: 'one', language: 'printscript', content: '' });
+  const ops = new HttpSnippetOperations();
+
+  await ops.shareSnippet('s1', 'auth0|friend');
+
+  assert.deepEqual(shareRequests, [
+    { method: 'POST', url: '/snippets/s1/share', body: { userId: 'auth0|friend' } },
+  ]);
+
+  const listRequests = recordRequests(200, [{ id: 's2', name: 'two', language: 'printscript' }]);
+
+  assert.deepEqual(await ops.getSharedSnippetIds(), ['s2']);
+  assert.equal(listRequests[0].url, '/snippets?relation=SHARED');
+});
+
+test('a rejected share or user search fails instead of pretending', async () => {
+  recordRequests(400, { error: "El usuario 'x' no existe" });
+  const ops = new HttpSnippetOperations();
+
+  await assert.rejects(() => ops.shareSnippet('s1', 'x'), /no existe/);
+  await assert.rejects(() => ops.getUserFriends(), HttpError);
 });

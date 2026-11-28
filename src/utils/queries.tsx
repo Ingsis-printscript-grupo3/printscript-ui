@@ -59,10 +59,19 @@ export const useUpdateSnippetById = ({onSuccess}: {onSuccess: () => void}): UseM
   );
 };
 
-export const useGetUsers = (name: string = "", page: number = 0, pageSize: number = 10) => {
+export const useGetUsers = (name: string = "", page: number = 0, pageSize: number = 10, enabled: boolean = true) => {
   const snippetOperations = useSnippetsOperations()
 
-  return useQuery<PaginatedUsers, Error>(['users',name,page,pageSize], () => snippetOperations.getUserFriends(name,page, pageSize));
+  return useQuery<PaginatedUsers, Error>(['users',name,page,pageSize], () => snippetOperations.getUserFriends(name,page, pageSize), {enabled, retry: false});
+};
+
+// se vuelve a pedir cada vez que se abre un snippet: otro puede haberlo compartido recien
+export const useIsSharedWithMe = (snippetId: string) => {
+  const snippetOperations = useSnippetsOperations()
+
+  const {data} = useQuery<string[], Error>(['sharedSnippetIds'], () => snippetOperations.getSharedSnippetIds());
+  // sin respuesta se muestran todas las acciones: el que las niega de verdad es el backend
+  return data?.includes(snippetId) ?? false;
 };
 
 export const useShareSnippet = () => {

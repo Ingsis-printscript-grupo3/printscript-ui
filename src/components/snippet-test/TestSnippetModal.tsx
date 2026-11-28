@@ -7,13 +7,14 @@ import {TabPanel} from "./TabPanel.tsx";
 
 type TestSnippetModalProps = {
     snippetId: string
+    readOnly: boolean
     open: boolean
     onClose: () => void
 }
 
 const NEW_TEST = "new";
 
-export const TestSnippetModal = ({snippetId, open, onClose}: TestSnippetModalProps) => {
+export const TestSnippetModal = ({snippetId, readOnly, open, onClose}: TestSnippetModalProps) => {
     // el id del test elegido, o NEW_TEST. Sin eleccion se muestra el primero
     const [chosen, setChosen] = useState<string>();
 
@@ -49,7 +50,7 @@ export const TestSnippetModal = ({snippetId, open, onClose}: TestSnippetModalPro
                         </IconButton>
                     </Box>
                     {/* la key hace que el formulario arranque de nuevo al cambiar de test */}
-                    <TabPanel key={selected} snippetId={snippetId} test={test} onSaved={setChosen}/>
+                    <TabPanel key={selected} snippetId={snippetId} readOnly={readOnly} test={test} onSaved={setChosen}/>
                 </Box>
             )}
         </ModalWrapper>

@@ -103,6 +103,10 @@ export class FakeSnippetOperations implements SnippetOperations {
     })
   }
 
+  getSharedSnippetIds(): Promise<string[]> {
+    return Promise.resolve([])
+  }
+
   downloadSnippet(snippetId: string, version: DownloadVersion): Promise<SnippetFile> {
     const snippet = this.fakeStore.getSnippetById(snippetId)
     if (!snippet) return Promise.reject(new Error(`Snippet with id ${snippetId} not found`))

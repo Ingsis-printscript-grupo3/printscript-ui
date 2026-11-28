@@ -4,12 +4,13 @@ import {highlight, languages} from "prismjs";
 import "prismjs/components/prism-clike";
 import "prismjs/components/prism-javascript";
 import "prismjs/themes/prism-okaidia.css";
-import {Alert, Box, CircularProgress, IconButton, Tooltip, Typography} from "@mui/material";
+import {Alert, Box, Chip, CircularProgress, IconButton, Tooltip, Typography} from "@mui/material";
 import CloseIcon from '@mui/icons-material/Close';
 import {
   useUpdateSnippetById
 } from "../utils/queries.tsx";
-import {useFormatSnippet, useGetSnippetById, useShareSnippet} from "../utils/queries.tsx";
+import {useFormatSnippet, useGetSnippetById, useIsSharedWithMe, useShareSnippet} from "../utils/queries.tsx";
+import {useSnackbarContext} from "../contexts/snackbarContext.tsx";
 import {Bòx} from "../components/snippet-table/SnippetBox.tsx";
 import {BugReport, Delete, Save, Share} from "@mui/icons-material";
 import {ShareSnippetModal} from "../components/snippet-detail/ShareSnippetModal.tsx";
@@ -36,6 +37,8 @@ export const SnippetDetail = (props: SnippetDetailProps) => {
 
   const {data: snippet, isLoading} = useGetSnippetById(id);
   const {mutate: shareSnippet, isLoading: loadingShare} = useShareSnippet()
+  const readOnly = useIsSharedWithMe(id)
+  const {createSnackbar} = useSnackbarContext()
   const {mutate: formatSnippet, isLoading: isFormatLoading, data: formatSnippetData} = useFormatSnippet()
   const {mutate: updateSnippet, isLoading: isUpdateSnippetLoading} = useUpdateSnippetById({onSuccess: () => queryClient.invalidateQueries(['snippet', id])})
 
@@ -52,8 +55,14 @@ export const SnippetDetail = (props: SnippetDetailProps) => {
   }, [formatSnippetData])
 
 
-  async function handleShareSnippet(userId: string) {
-    shareSnippet({snippetId: id, userId})
+  function handleShareSnippet(userId: string) {
+    shareSnippet({snippetId: id, userId}, {
+      onSuccess: () => {
+        setShareModalOppened(false)
+        createSnackbar('success', "Snippet shared")
+      },
+      onError: (error) => createSnackbar('error', `Could not share the snippet: ${error.message}`),
+    })
   }
 
   return (
@@ -67,12 +76,13 @@ export const SnippetDetail = (props: SnippetDetailProps) => {
             <CircularProgress/>
           </>) : <>
             <Typography variant="h4" fontWeight={"bold"}>{snippet?.name ?? "Snippet"}</Typography>
+            {readOnly && <Chip label={"Shared with you: read only"} size={"small"}/>}
             <Box display="flex" flexDirection="row" gap="8px" padding="8px">
-              <Tooltip title={"Share"}>
+              {!readOnly && <Tooltip title={"Share"}>
                 <IconButton onClick={() => setShareModalOppened(true)}>
                   <Share/>
                 </IconButton>
-              </Tooltip>
+              </Tooltip>}
               <Tooltip title={"Test"}>
                 <IconButton onClick={() => setTestModalOpened(true)}>
                   <BugReport/>
@@ -90,16 +100,16 @@ export const SnippetDetail = (props: SnippetDetailProps) => {
                   <ReadMoreIcon />
                 </IconButton>
               </Tooltip>
-              <Tooltip title={"Save changes"}>
+              {!readOnly && <Tooltip title={"Save changes"}>
                 <IconButton color={"primary"} onClick={() => updateSnippet({id: id, updateSnippet: {content: code}})} disabled={isUpdateSnippetLoading || snippet?.content === code} >
                   <Save />
                 </IconButton>
-              </Tooltip>
-              <Tooltip title={"Delete"}>
+              </Tooltip>}
+              {!readOnly && <Tooltip title={"Delete"}>
                 <IconButton onClick={() => setDeleteConfirmationModalOpen(true)} >
                   <Delete color={"error"} />
                 </IconButton>
-              </Tooltip>
+              </Tooltip>}
             </Box>
             <Box display={"flex"} gap={2}>
               <Bòx flex={1} height={"fit-content"} overflow={"none"} minHeight={"500px"} bgcolor={'black'} color={'white'} code={code}>
@@ -126,7 +136,7 @@ export const SnippetDetail = (props: SnippetDetailProps) => {
         <ShareSnippetModal loading={loadingShare || isLoading} open={shareModalOppened}
                            onClose={() => setShareModalOppened(false)}
                            onShare={handleShareSnippet}/>
-        <TestSnippetModal key={id} snippetId={id} open={testModalOpened} onClose={() => setTestModalOpened(false)}/>
+        <TestSnippetModal key={id} snippetId={id} readOnly={readOnly} open={testModalOpened} onClose={() => setTestModalOpened(false)}/>
         <DeleteConfirmationModal open={deleteConfirmationModalOpen} onClose={() => setDeleteConfirmationModalOpen(false)} id={snippet?.id ?? ""} setCloseDetails={handleCloseModal} />
       </Box>
   );
