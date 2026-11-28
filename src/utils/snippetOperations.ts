@@ -1,9 +1,11 @@
-import type {ComplianceEnum, CreateSnippet, PaginatedSnippets, Snippet, UpdateSnippet} from './snippet.ts';
+import type {
+  ComplianceEnum, CreateSnippet, DownloadVersion, PaginatedSnippets, Snippet, SnippetFile, UpdateSnippet
+} from './snippet.ts';
 import type {PaginatedUsers} from "./users.ts";
 import type {TestCase, TestRunResult} from "../types/TestCase.ts";
 import type {FileType} from "../types/FileType.ts";
 import type {Rule} from "../types/Rule.ts";
-import {apiClient, HttpError} from "./apiClient.ts";
+import {apiClient, apiRequest, HttpError} from "./apiClient.ts";
 import autoBind from "auto-bind";
 
 export interface SnippetOperations {
@@ -32,6 +34,8 @@ export interface SnippetOperations {
   removeTestCase(snippetId: string, testId: string): Promise<string>;
 
   deleteSnippet(id: string): Promise<string>;
+
+  downloadSnippet(snippetId: string, version: DownloadVersion): Promise<SnippetFile>;
 
   testSnippet(snippetId: string, testCase: Partial<TestCase>): Promise<TestRunResult>;
 
@@ -168,21 +172,11 @@ const DEFAULT_USERS: PaginatedUsers = {
   ],
 };
 
-function getExtensionForLanguage(language?: string): string {
-  if (!language) return 'ps';
-  switch (language.toLowerCase()) {
-    case 'printscript':
-      return 'ps';
-    case 'python':
-      return 'py';
-    case 'java':
-      return 'java';
-    case 'golang':
-    case 'go':
-      return 'go';
-    default:
-      return 'ps';
-  }
+// el nombre lo decide el backend. filename* es el que conserva los acentos (RFC 5987)
+function fileNameOf(disposition: string | null): string {
+  const encoded = disposition?.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+  if (encoded) return decodeURIComponent(encoded);
+  return disposition?.match(/filename="([^"]*)"/i)?.[1] || 'snippet';
 }
 
 function getDefaultVersionForLanguage(language?: string): string {
@@ -206,7 +200,8 @@ function mapSummaryToSnippet(summary: SnippetSummaryDto): Snippet {
     name: summary.name,
     content: '',
     language: summary.language || 'printscript',
-    extension: getExtensionForLanguage(summary.language),
+    // el backend no la manda: solo se conoce la del archivo que se sube
+    extension: '',
     author: summary.author || summary.ownerId || 'unknown',
     compliance: normalizeCompliance(summary.lintStatus),
   };
@@ -221,9 +216,7 @@ function mapResponseToSnippet(
     name: response.name,
     content: response.content ?? originalSnippet?.content ?? '',
     language: response.language || originalSnippet?.language || 'printscript',
-    extension:
-      originalSnippet?.extension ||
-      getExtensionForLanguage(response.language || originalSnippet?.language),
+    extension: originalSnippet?.extension ?? '',
     author: response.author || response.ownerId || 'unknown',
     compliance: normalizeCompliance(response.lintStatus),
   };
@@ -286,7 +279,7 @@ export class HttpSnippetOperations implements SnippetOperations {
             : {
                 ...s,
                 compliance: normalizeCompliance(s.compliance),
-                extension: s.extension || getExtensionForLanguage(s.language),
+                extension: s.extension ?? '',
               }
         ),
       };
@@ -384,6 +377,15 @@ export class HttpSnippetOperations implements SnippetOperations {
   async deleteSnippet(id: string): Promise<string> {
     await apiClient.delete(`/snippets/${id}`);
     return id;
+  }
+
+  // se pide con fetch y no con un link: un link no manda el header que dice quien es el usuario
+  async downloadSnippet(snippetId: string, version: DownloadVersion): Promise<SnippetFile> {
+    const response = await apiRequest(`/snippets/${snippetId}/download?version=${version}`);
+    return {
+      fileName: fileNameOf(response.headers.get('content-disposition')),
+      content: await response.blob(),
+    };
   }
 
   async getUserFriends(

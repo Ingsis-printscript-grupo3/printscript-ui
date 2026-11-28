@@ -11,10 +11,10 @@ import {
 } from "../utils/queries.tsx";
 import {useFormatSnippet, useGetSnippetById, useShareSnippet} from "../utils/queries.tsx";
 import {Bòx} from "../components/snippet-table/SnippetBox.tsx";
-import {BugReport, Delete, Download, Save, Share} from "@mui/icons-material";
+import {BugReport, Delete, Save, Share} from "@mui/icons-material";
 import {ShareSnippetModal} from "../components/snippet-detail/ShareSnippetModal.tsx";
 import {TestSnippetModal} from "../components/snippet-test/TestSnippetModal.tsx";
-import {Snippet} from "../utils/snippet.ts";
+import {DownloadButton} from "../components/snippet-detail/DownloadButton.tsx";
 import {SnippetExecution} from "./SnippetExecution.tsx";
 import ReadMoreIcon from '@mui/icons-material/ReadMore';
 import {queryClient} from "../App.tsx";
@@ -23,29 +23,6 @@ import {DeleteConfirmationModal} from "../components/snippet-detail/DeleteConfir
 type SnippetDetailProps = {
   id: string;
   handleCloseModal: () => void;
-}
-
-const DownloadButton = ({snippet}: { snippet?: Snippet }) => {
-  if (!snippet) return null;
-  const file = new Blob([snippet.content], {type: 'text/plain'});
-
-  return (
-    <Tooltip title={"Download"}>
-      <IconButton sx={{
-        cursor: "pointer"
-      }}>
-        <a download={`${snippet.name}.${snippet.extension}`} target="_blank"
-           rel="noreferrer" href={URL.createObjectURL(file)} style={{
-          textDecoration: "none",
-          color: "inherit",
-          display: 'flex',
-          alignItems: 'center',
-        }}>
-          <Download/>
-        </a>
-      </IconButton>
-    </Tooltip>
-  )
 }
 
 export const SnippetDetail = (props: SnippetDetailProps) => {
@@ -101,7 +78,7 @@ export const SnippetDetail = (props: SnippetDetailProps) => {
                   <BugReport/>
                 </IconButton>
               </Tooltip>
-              <DownloadButton snippet={snippet}/>
+              <DownloadButton snippetId={id}/>
               {/*<Tooltip title={runSnippet ? "Stop run" : "Run"}>*/}
               {/*  <IconButton onClick={() => setRunSnippet(!runSnippet)}>*/}
               {/*    {runSnippet ? <StopRounded/> : <PlayArrow/>}*/}
