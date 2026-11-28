@@ -1,8 +1,7 @@
 import {ComplianceEnum, CreateSnippet, Snippet, UpdateSnippet} from '../snippet'
 import {v4 as uuid} from 'uuid'
 import {PaginatedUsers} from "../users.ts";
-import {TestCase} from "../../types/TestCase.ts";
-import {TestCaseResult} from "../queries.tsx";
+import {TestCase, TestRunResult} from "../../types/TestCase.ts";
 import {FileType} from "../../types/FileType.ts";
 import {Rule} from "../../types/Rule.ts";
 
@@ -253,8 +252,8 @@ export class FakeSnippetStore {
     return id
   }
 
-  testSnippet(): TestCaseResult {
-    return Math.random() > 0.5 ? "success" : "fail"
+  testSnippet(): TestRunResult {
+    return {status: Math.random() > 0.5 ? "PASSED" : "FAILED", outputs: [], errors: []}
   }
 
   getFileTypes(): FileType[] {

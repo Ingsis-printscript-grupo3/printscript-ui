@@ -24,8 +24,6 @@ export default defineConfig(({ mode }) => {
         '/file-types': to(snippetService),
         // con la barra: /rules a secas es una pantalla de la UI
         '^/rules/': to(snippetService),
-        // se va cuando los tests cuelguen de /snippets/{id}/tests
-        '/test-cases': to(snippetService),
       },
     },
   }

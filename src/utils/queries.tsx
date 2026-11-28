@@ -1,8 +1,8 @@
-import {useMutation, UseMutationResult, useQuery} from 'react-query';
+import {useMutation, UseMutationResult, useQuery, useQueryClient} from 'react-query';
 import {CreateSnippet, PaginatedSnippets, Snippet, UpdateSnippet} from './snippet.ts';
 import {HttpSnippetOperations, SnippetOperations} from "./snippetOperations.ts";
 import {PaginatedUsers} from "./users.ts";
-import {TestCase} from "../types/TestCase.ts";
+import {TestCase, TestRunResult} from "../types/TestCase.ts";
 import {FileType} from "../types/FileType.ts";
 import {Rule} from "../types/Rule.ts";
 // import {useAuth0} from "@auth0/auth0-react";
@@ -74,44 +74,40 @@ export const useShareSnippet = () => {
 };
 
 
-export const useGetTestCases = () => {
+export const useGetTestCases = (snippetId: string, enabled: boolean) => {
   const snippetOperations = useSnippetsOperations()
 
-  return useQuery<TestCase[] | undefined, Error>(['testCases'], () => snippetOperations.getTestCases(), {});
+  return useQuery<TestCase[], Error>(['testCases', snippetId], () => snippetOperations.getTestCases(snippetId), {enabled});
 };
 
-
-export const usePostTestCase = () => {
+// la lista se vuelve a pedir antes de que la mutacion se de por terminada
+export const usePostTestCase = (snippetId: string) => {
   const snippetOperations = useSnippetsOperations()
+  const queryClient = useQueryClient()
 
   return useMutation<TestCase, Error, Partial<TestCase>>(
-      (tc) => snippetOperations.postTestCase(tc)
+      (tc) => snippetOperations.postTestCase(snippetId, tc),
+      {onSuccess: () => queryClient.invalidateQueries(['testCases', snippetId])}
   );
 };
 
-
-export const useRemoveTestCase = ({onSuccess}: {onSuccess: () => void}) => {
+export const useRemoveTestCase = (snippetId: string) => {
   const snippetOperations = useSnippetsOperations()
+  const queryClient = useQueryClient()
 
   return useMutation<string, Error, string>(
-      ['removeTestCase'],
-      (id) => snippetOperations.removeTestCase(id),
-      {
-        onSuccess,
-      }
+      (testId) => snippetOperations.removeTestCase(snippetId, testId),
+      {onSuccess: () => queryClient.invalidateQueries(['testCases', snippetId])}
   );
 };
 
-export type TestCaseResult = "success" | "fail"
-
-export const useTestSnippet = () => {
+export const useTestSnippet = (snippetId: string) => {
   const snippetOperations = useSnippetsOperations()
 
-  return useMutation<TestCaseResult, Error, Partial<TestCase>>(
-      (tc) => snippetOperations.testSnippet(tc)
+  return useMutation<TestRunResult, Error, Partial<TestCase>>(
+      (tc) => snippetOperations.testSnippet(snippetId, tc)
   )
 }
-
 
 
 export const useGetFormatRules = () => {
