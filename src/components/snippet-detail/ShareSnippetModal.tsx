@@ -44,6 +44,9 @@ export const ShareSnippetModal = (props: ShareSnippetModalProps) => {
                   option.id === value.id
               }
               getOptionLabel={(option) => option.name}
+              // el back ya filtro por email, nombre y nickname. Sin esto MUI vuelve a filtrar solo por el
+              // nombre que muestra, y buscar por email esconde al usuario que el back si encontro
+              filterOptions={(options) => options}
               loading={isFetching}
               value={selectedUser ?? null}
               onInputChange={(_: unknown, newValue: string) => setName(newValue)}
