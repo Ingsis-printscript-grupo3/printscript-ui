@@ -37,6 +37,11 @@ jobs:
         with:
           context: .
           push: true
+          # Vite los mete en el JavaScript al compilar. No son secretos: viajan al navegador de cualquiera
+          build-args: |
+            VITE_AUTH0_DOMAIN=dev-wqgopwbv8wx1t2ip.us.auth0.com
+            VITE_AUTH0_CLIENT_ID=Z1iT1xCGcmw6j9duD9R6Zlhvu3C6jyeo
+            VITE_AUTH0_AUDIENCE=https://snippet-searcher-api
           tags: |
             ${{ env.IMAGE }}:${{ github.ref_name }}
             ${{ env.IMAGE }}:${{ github.sha }}

@@ -12,8 +12,12 @@ createRoot(document.getElementById('root')!).render(
             domain={import.meta.env.VITE_AUTH0_DOMAIN ?? ""}
             clientId={import.meta.env.VITE_AUTH0_CLIENT_ID ?? ""}
             authorizationParams={{
-                redirect_uri: window.location.origin
+                redirect_uri: window.location.origin,
+                // sin audience Auth0 entrega un token que el backend no puede validar
+                audience: import.meta.env.VITE_AUTH0_AUDIENCE ?? "https://snippet-searcher-api"
             }}
+            // la sesion sobrevive a recargar la pagina aunque el navegador bloquee cookies de terceros
+            cacheLocation={"localstorage"}
         >
             <PaginationProvider>
                 <SnackbarProvider>

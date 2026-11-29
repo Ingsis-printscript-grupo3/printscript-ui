@@ -2,10 +2,9 @@ import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   apiClient,
-  getUserId,
   HttpError,
   setBaseUrl,
-  setUserId,
+  setTokenProvider,
 } from './apiClient.ts';
 import { HttpSnippetOperations, normalizeCompliance } from './snippetOperations.ts';
 
@@ -14,12 +13,12 @@ const originalFetch = globalThis.fetch;
 afterEach(() => {
   globalThis.fetch = originalFetch;
   setBaseUrl(null);
-  setUserId(null);
+  setTokenProvider(null);
 });
 
 test('apiClient sends default headers and handles JSON responses', async () => {
   setBaseUrl('http://test-server:8080/');
-  setUserId('my-user-123');
+  setTokenProvider(async () => 'token-123');
 
   let interceptedUrl = '';
   let interceptedInit: RequestInit | undefined;
@@ -36,8 +35,8 @@ test('apiClient sends default headers and handles JSON responses', async () => {
   const data = await apiClient.get<{ result: string }>('/snippets');
   assert.equal(interceptedUrl, 'http://test-server:8080/snippets');
   assert.equal(
-    (interceptedInit?.headers as Record<string, string>)['X-User-Id'],
-    'my-user-123'
+    (interceptedInit?.headers as Record<string, string>)['Authorization'],
+    'Bearer token-123'
   );
   assert.equal(
     (interceptedInit?.headers as Record<string, string>)['Content-Type'],
@@ -59,14 +58,15 @@ test('apiClient handles Headers instance and case-insensitive headers without du
   };
 
   const headers = new Headers();
-  headers.set('x-user-id', 'custom-override-id');
+  headers.set('authorization', 'Bearer custom-override');
+  setTokenProvider(async () => 'ignored');
   headers.set('content-type', 'application/json');
   headers.set('Custom-Header', 'custom-val');
 
   await apiClient.get('/test', { headers });
 
-  assert.equal(interceptedHeaders['x-user-id'], 'custom-override-id');
-  assert.equal(interceptedHeaders['X-User-Id'], undefined);
+  assert.equal(interceptedHeaders['authorization'], 'Bearer custom-override');
+  assert.equal(interceptedHeaders['Authorization'], undefined);
   assert.equal(interceptedHeaders['custom-header'], 'custom-val');
 });
 
@@ -141,15 +141,16 @@ test('apiClient handles plain text / non-JSON error responses', async () => {
   );
 });
 
-test('getUserId falls back to test-user-id on empty or whitespace strings', () => {
-  setUserId('   ');
-  assert.equal(getUserId(), 'test-user-id');
+test('without a session no Authorization header is sent', async () => {
+  let headers: Record<string, string> = {};
+  globalThis.fetch = async (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    headers = init?.headers as Record<string, string>;
+    return new Response(null, { status: 204 });
+  };
 
-  setUserId('valid-user');
-  assert.equal(getUserId(), 'valid-user');
+  await apiClient.get('/file-types');
 
-  setUserId(null);
-  assert.equal(getUserId(), 'test-user-id');
+  assert.equal(headers['Authorization'], undefined);
 });
 
 test('normalizeCompliance normalizes backend status values to UI ComplianceEnum', () => {
@@ -163,7 +164,6 @@ test('normalizeCompliance normalizes backend status values to UI ComplianceEnum'
 
 test('HttpSnippetOperations.listSnippetDescriptors maps array of summaries and normalizes compliance', async () => {
   setBaseUrl('http://localhost:8080');
-  setUserId('test-user');
 
   const mockSummaries = [
     {
@@ -254,7 +254,6 @@ test('HttpSnippetOperations.listSnippetDescriptors supports Spring Data Page for
 
 test('HttpSnippetOperations.createSnippet maps request and response', async () => {
   setBaseUrl('http://localhost:8080');
-  setUserId('user-owner');
 
   let sentBody: string | undefined;
   globalThis.fetch = async (_url: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -422,10 +421,11 @@ test('apiClient does not set application/json content-type on FormData', async (
 
   const formData = new FormData();
   formData.append('key', 'value');
+  setTokenProvider(async () => 'form-token');
   await apiClient.post('/upload', formData);
 
   assert.equal(interceptedHeaders?.['Content-Type'], undefined);
-  assert.equal(interceptedHeaders?.['X-User-Id'], getUserId());
+  assert.equal(interceptedHeaders?.['Authorization'], 'Bearer form-token');
 });
 
 test('getFileTypes returns only what the backend lists', async () => {
@@ -530,13 +530,13 @@ test('a test that cannot be listed, saved, removed or run fails instead of prete
   await assert.rejects(() => ops.testSnippet('s1', {}), HttpError);
 });
 
-test('downloading asks for the chosen version with the user header and keeps the server file name', async () => {
-  setUserId('reader-1');
+test('downloading asks for the chosen version with the token and keeps the server file name', async () => {
+  setTokenProvider(async () => 'reader-token');
   let requestUrl = '';
   let userHeader = '';
   globalThis.fetch = async (url: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     requestUrl = String(url);
-    userHeader = (init?.headers as Record<string, string>)['X-User-Id'];
+    userHeader = (init?.headers as Record<string, string>)['Authorization'];
     return new Response('println(1);', {
       status: 200,
       headers: {
@@ -549,7 +549,7 @@ test('downloading asks for the chosen version with the user header and keeps the
   const file = await new HttpSnippetOperations().downloadSnippet('s1', 'FORMATTED');
 
   assert.equal(requestUrl, '/snippets/s1/download?version=FORMATTED');
-  assert.equal(userHeader, 'reader-1');
+  assert.equal(userHeader, 'Bearer reader-token');
   assert.equal(file.fileName, 'año.formatted.ps');
   assert.equal(await file.content.text(), 'println(1);');
 });

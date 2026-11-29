@@ -11,7 +11,6 @@ export class HttpError extends Error {
 }
 
 let customBaseUrl: string | null = null;
-let customUserId: string | null = null;
 
 export const setBaseUrl = (url: string | null): void => {
   customBaseUrl = url;
@@ -38,38 +37,13 @@ export const getBaseUrl = (): string => {
   return (envUrl && envUrl.trim() !== '' ? envUrl.trim() : '').replace(/\/+$/, '');
 };
 
-export const setUserId = (userId: string | null): void => {
-  customUserId = userId;
-  try {
-    if (typeof localStorage !== 'undefined') {
-      if (userId !== null && userId.trim() !== '') {
-        localStorage.setItem('userId', userId.trim());
-      } else {
-        localStorage.removeItem('userId');
-      }
-    }
-  } catch {
-    // ignore storage errors
-  }
-};
+// de donde sale el access token. Lo registra la UI cuando hay sesion; el cliente no sabe nada de Auth0
+type TokenProvider = () => Promise<string>;
 
-export const getUserId = (): string => {
-  if (customUserId && customUserId.trim() !== '') {
-    return customUserId.trim();
-  }
-  try {
-    if (typeof localStorage !== 'undefined') {
-      const stored =
-        localStorage.getItem('userId') ||
-        localStorage.getItem('user_id');
-      if (stored && stored.trim() !== '') {
-        return stored.trim();
-      }
-    }
-    return 'test-user-id';
-  } catch {
-    return 'test-user-id';
-  }
+let tokenProvider: TokenProvider | null = null;
+
+export const setTokenProvider = (provider: TokenProvider | null): void => {
+  tokenProvider = provider;
 };
 
 function extractHeaders(headersInit?: HeadersInit): Record<string, string> {
@@ -103,18 +77,10 @@ export async function apiRequest(
       ? endpoint
       : `${baseUrl}${path}`;
 
-  const incomingHeaders = extractHeaders(options.headers);
-  const headers: Record<string, string> = {
-    'X-User-Id': getUserId(),
-  };
-
-  for (const [key, value] of Object.entries(incomingHeaders)) {
-    if (key.toLowerCase() === 'x-user-id') {
-      delete headers['X-User-Id'];
-      headers[key] = value;
-    } else {
-      headers[key] = value;
-    }
+  const headers: Record<string, string> = extractHeaders(options.headers);
+  const hasAuthorization = Object.keys(headers).some((key) => key.toLowerCase() === 'authorization');
+  if (!hasAuthorization && tokenProvider) {
+    headers['Authorization'] = `Bearer ${await tokenProvider()}`;
   }
 
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;

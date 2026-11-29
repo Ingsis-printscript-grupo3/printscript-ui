@@ -76,20 +76,15 @@ To start cypress, make sure that the UI is running and enter:
 npm run cypress
 ```
 
-## Enable Auth0
+## Auth0
 
-This application uses https://www.npmjs.com/package/@auth0/auth0-react library for Auth0 integration, to enable it you need to change:
-* Uncomment autologin in [App.tsx](src/App.tsx)
-* Uncomment token retrieval for operations [queries.tsx](src/utils/queries.tsx) 
-* Create a `.env` file with the required env vars:
-```
-VITE_AUTH0_DOMAIN=<domain>
-VITE_AUTH0_CLIENT_ID=<client_id>
-```
+The app requires signing in with Auth0 and sends the access token on every request. Copy `.env.example` to `.env`
+before starting it. The domain, client id and audience are not secrets: they end up in the JavaScript the browser
+downloads.
 
-If you get 401 loop when getting token:
-* Change application type in Auth0 to "Regular Web Application"
-* In Application Settings > Credentials > "Authentication Method" select "None" 
+In Auth0, the application must be a *Single Page Application* with `http://localhost:5173` and
+`http://localhost:3000` as callback, logout and web origin URLs, and it must be authorized to access the
+`https://snippet-searcher-api` API.
 
 ## Start working
 

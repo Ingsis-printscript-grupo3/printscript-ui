@@ -5,22 +5,10 @@ import {PaginatedUsers} from "./users.ts";
 import {TestCase, TestRunResult} from "../types/TestCase.ts";
 import {FileType} from "../types/FileType.ts";
 import {Rule} from "../types/Rule.ts";
-// import {useAuth0} from "@auth0/auth0-react";
-// import {useEffect} from "react";
 
 const httpSnippetOperations: SnippetOperations = new HttpSnippetOperations();
 
 export const useSnippetsOperations = () => {
-  // const {getAccessTokenSilently} = useAuth0()
-  //
-  // useEffect(() => {
-  //     getAccessTokenSilently()
-  //         .then(token => {
-  //             console.log(token)
-  //         })
-  //         .catch(error => console.error(error));
-  // });
-
   const snippetOperations: SnippetOperations = httpSnippetOperations;
 
   return snippetOperations;
