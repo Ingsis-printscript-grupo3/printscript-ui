@@ -1,12 +1,12 @@
-import {BACKEND_URL, FRONTEND_URL} from "../../src/utils/constants";
+import {AUTH0_PASSWORD, AUTH0_USERNAME, BACKEND_URL, FRONTEND_URL} from "../../src/utils/constants";
 import {CreateSnippet} from "../../src/utils/snippet";
 
 describe('Home', () => {
   beforeEach(() => {
-    // cy.loginToAuth0( TODO DE-Comment when auth0 is ready
-    //     AUTH0_USERNAME,
-    //     AUTH0_PASSWORD
-    // )
+    cy.loginToAuth0(
+        AUTH0_USERNAME,
+        AUTH0_PASSWORD
+    )
   })
   before(() => {
     process.env.FRONTEND_URL = Cypress.env("FRONTEND_URL") || FRONTEND_URL;
@@ -53,6 +53,8 @@ describe('Home', () => {
       method: 'POST',
       url: `${backendUrl}/snippets`,
       body: snippetData,
+      // la API pide token: es el de la sesion que abrio loginToAuth0
+      headers: {Authorization: `Bearer ${localStorage.getItem('authAccessToken')}`},
       failOnStatusCode: false // Optional: set to true if you want the test to fail on non-2xx status codes
     }).then((response) => {
       expect([200, 201]).to.include(response.status);

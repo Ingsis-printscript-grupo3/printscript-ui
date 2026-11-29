@@ -10,6 +10,9 @@ export default defineConfig({
       return config
     },
     experimentalStudio: true,
+    // el login ocurre en el dominio de Auth0 y los tests de rutas protegidas miran esa pagina. Sin esto
+    // Cypress no puede leer otro origen. Solo afecta al navegador de pruebas
+    chromeWebSecurity: false,
     baseUrl: FRONTEND_URL,
   },
 });

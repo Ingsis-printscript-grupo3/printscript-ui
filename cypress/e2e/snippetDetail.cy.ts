@@ -1,12 +1,13 @@
+import {AUTH0_PASSWORD, AUTH0_USERNAME} from "../../src/utils/constants";
 import {FakeSnippetStore} from "../../src/utils/mock/fakeSnippetStore";
 
 describe('Add snippet tests', () => {
   const fakeStore = new FakeSnippetStore()
   beforeEach(() => {
-    // cy.loginToAuth0(
-    //     AUTH0_USERNAME,
-    //     AUTH0_PASSWORD
-    // )
+    cy.loginToAuth0(
+        AUTH0_USERNAME,
+        AUTH0_PASSWORD
+    )
     cy.intercept('GET', '**/snippets/*', {
       statusCode: 200,
       body: fakeStore.getSnippetById("1"),
