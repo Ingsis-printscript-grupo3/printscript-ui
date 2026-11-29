@@ -443,20 +443,18 @@ export class HttpSnippetOperations implements SnippetOperations {
     return newRules;
   }
 
+  // si el back rechaza el codigo, el error de apiClient sube con linea y columna para mostrarlo. Antes se
+  // devolvia un texto de prueba que pisaba lo escrito en el editor
   async formatSnippet(snippet: string): Promise<string> {
-    try {
-      const response = await apiClient.post<{ content?: string }>('/formattings', {
-        language: 'printscript',
-        version: '1.1',
-        content: snippet,
-      });
-      if (response?.content) {
-        return response.content;
-      }
-    } catch {
-      // fallback
+    const response = await apiClient.post<{ content?: string }>('/formattings', {
+      language: 'printscript',
+      version: '1.1',
+      content: snippet,
+    });
+    if (typeof response?.content !== 'string') {
+      throw new Error('The formatter returned no content');
     }
-    return `//Mocked format of snippet :) \n${snippet}`;
+    return response.content;
   }
 
   // los tests cuelgan de su snippet. Ninguno de estos pedidos tiene respaldo: un test que no se guardo

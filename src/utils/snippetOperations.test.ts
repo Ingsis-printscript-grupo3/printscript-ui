@@ -401,10 +401,41 @@ test('HttpSnippetOperations rule and helper methods work', async () => {
 
   const lintRules = await ops.getLintingRules();
   assert(lintRules.length > 0);
+});
 
-  const formatted = await ops.formatSnippet('let a = 1;');
-  assert(typeof formatted === 'string');
+test('formatting sends the code and returns what the backend formatted', async () => {
+  const requests = recordRequests(200, { content: 'let a = 1;\n' });
+  const ops = new HttpSnippetOperations();
 
+  assert.equal(await ops.formatSnippet('let a=1;'), 'let a = 1;\n');
+  assert.equal(requests[0].method, 'POST');
+  assert.equal(requests[0].url, '/formattings');
+  assert.deepEqual(requests[0].body, { language: 'printscript', version: '1.1', content: 'let a=1;' });
+});
+
+test('formatting invalid code fails with the line and column instead of a fake result', async () => {
+  recordRequests(422, {
+    error: 'Snippet inválido',
+    errors: [{ message: "Expected ';'", line: 3, column: 12 }],
+  });
+  const ops = new HttpSnippetOperations();
+
+  await assert.rejects(
+    () => ops.formatSnippet('let a = 1'),
+    (err: unknown) => {
+      assert(err instanceof HttpError);
+      assert.equal(err.status, 422);
+      assert.match(err.message, /Expected ';' \(line 3, col 12\)/);
+      return true;
+    }
+  );
+});
+
+test('formatting fails when the backend answers without content', async () => {
+  recordRequests(200, {});
+  const ops = new HttpSnippetOperations();
+
+  await assert.rejects(() => ops.formatSnippet('let a = 1;'), /The formatter returned no content/);
 });
 
 test('apiClient does not set application/json content-type on FormData', async () => {

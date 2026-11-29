@@ -75,6 +75,13 @@ export const SnippetDetail = (props: SnippetDetailProps) => {
     })
   }
 
+  // igual que al guardar: si el back no puede formatear, avisa en que linea y columna y el editor no cambia
+  function handleFormatSnippet() {
+    formatSnippet(code, {
+      onError: (error) => createSnackbar('error', `Could not format the snippet: ${error.message}`),
+    })
+  }
+
   return (
       <Box p={4} minWidth={'60vw'}>
         <Box width={'100%'} p={2} display={'flex'} justifyContent={'flex-end'}>
@@ -107,7 +114,7 @@ export const SnippetDetail = (props: SnippetDetailProps) => {
               </Tooltip>
               {/* TODO: we can implement a live mode*/}
               <Tooltip title={"Format"}>
-                <IconButton onClick={() => formatSnippet(code)} disabled={isFormatLoading}>
+                <IconButton onClick={handleFormatSnippet} disabled={isFormatLoading}>
                   <ReadMoreIcon />
                 </IconButton>
               </Tooltip>
