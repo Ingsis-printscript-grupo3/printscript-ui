@@ -36,6 +36,8 @@ export const ShareSnippetModal = (props: ShareSnippetModalProps) => {
         <Box mt={2}>
           {error && <Alert severity={"error"} sx={{mb: 2}}>Could not search users: {error.message}</Alert>}
           <Autocomplete
+              // el test de Cypress de la catedra busca el campo por este id, que antes generaba MUI solo
+              id={":rl:"}
               renderInput={(params) => <TextField {...params} label="Type the user's name"/>}
               options={data?.users ?? []}
               isOptionEqualToValue={(option, value) =>

@@ -16,7 +16,8 @@ createRoot(document.getElementById('root')!).render(
                 // sin audience Auth0 entrega un token que el backend no puede validar
                 audience: import.meta.env.VITE_AUTH0_AUDIENCE ?? "https://snippet-searcher-api"
             }}
-            // la sesion sobrevive a recargar la pagina aunque el navegador bloquee cookies de terceros
+            // el token guardado sobrevive a recargar la pagina. Cuando vence, renovarlo necesita cookies de
+            // terceros: donde estan bloqueadas se vuelve a pasar por el login
             cacheLocation={"localstorage"}
         >
             <PaginationProvider>

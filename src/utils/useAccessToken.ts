@@ -5,7 +5,7 @@ import {setTokenProvider} from "./apiClient.ts";
 export const ACCESS_TOKEN_KEY = "authAccessToken";
 
 // errores que solo se arreglan volviendo a pasar por Auth0
-const NEEDS_LOGIN = ["login_required", "consent_required", "missing_refresh_token"];
+const NEEDS_LOGIN = ["login_required", "consent_required"];
 
 // le da al cliente HTTP la forma de pedir el token. Se registra durante el render y no en un efecto:
 // las pantallas piden sus datos en sus efectos, que corren antes que los del componente que las contiene
