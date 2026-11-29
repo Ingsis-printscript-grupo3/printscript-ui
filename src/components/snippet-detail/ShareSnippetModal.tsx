@@ -17,6 +17,9 @@ export const ShareSnippetModal = (props: ShareSnippetModalProps) => {
   // las paginas empiezan en 0. Solo se busca con el modal abierto
   const {data, isFetching, error} = useGetUsers(debouncedName, 0, 5, open)
   const [selectedUser, setSelectedUser] = useState<User | undefined>()
+  // mientras corre la espera, lo que hay es la busqueda anterior: mostrarla dejaria elegir a alguien que no
+  // coincide con lo escrito y compartirle el snippet
+  const searchPending = name !== debouncedName
 
   useEffect(() => {
     const getData = setTimeout(() => {
@@ -39,12 +42,15 @@ export const ShareSnippetModal = (props: ShareSnippetModalProps) => {
               // el test de Cypress de la catedra busca el campo por este id, que antes generaba MUI solo
               id={":rl:"}
               renderInput={(params) => <TextField {...params} label="Type the user's name"/>}
-              options={data?.users ?? []}
+              options={searchPending ? [] : data?.users ?? []}
               isOptionEqualToValue={(option, value) =>
                   option.id === value.id
               }
               getOptionLabel={(option) => option.name}
-              loading={isFetching}
+              // el back ya filtro por email, nombre y nickname. Sin esto MUI vuelve a filtrar solo por el
+              // nombre que muestra, y buscar por email esconde al usuario que el back si encontro
+              filterOptions={(options) => options}
+              loading={isFetching || searchPending}
               value={selectedUser ?? null}
               onInputChange={(_: unknown, newValue: string) => setName(newValue)}
               onChange={(_: unknown, newValue: User | null) => handleSelectUser(newValue)}
