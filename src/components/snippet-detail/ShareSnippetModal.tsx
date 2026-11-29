@@ -21,10 +21,12 @@ export const ShareSnippetModal = (props: ShareSnippetModalProps) => {
   // coincide con lo escrito y compartirle el snippet
   const searchPending = name !== debouncedName
 
+  // espera a que se deje de tipear para no pegarle al back con cada letra. El kit traia 3 s, que se sentia
+  // como si el buscador no anduviera; 500 ms alcanza para juntar lo tipeado y responde enseguida
   useEffect(() => {
     const getData = setTimeout(() => {
       setDebouncedName(name)
-    }, 3000)
+    }, 500)
     return () => clearTimeout(getData)
   }, [name])
 
