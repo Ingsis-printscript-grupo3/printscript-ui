@@ -1,5 +1,7 @@
 import {AppBar, Box, Button, Container, Toolbar, Typography} from "@mui/material";
-import {Code, Rule} from "@mui/icons-material";
+import {Code, Logout, Rule} from "@mui/icons-material";
+import {useAuth0} from "@auth0/auth0-react";
+import {ACCESS_TOKEN_KEY} from "../../utils/useAccessToken.ts";
 import {ReactNode} from "react";
 import {useLocation, useNavigate} from "react-router-dom";
 
@@ -22,6 +24,12 @@ const pages: PageType[] = [{
 export const Navbar = () => {
     const location = useLocation();
     const navigate = useNavigate();
+    const {user, logout} = useAuth0();
+
+    const signOut = () => {
+        localStorage.removeItem(ACCESS_TOKEN_KEY);
+        logout({logoutParams: {returnTo: window.location.origin}});
+    };
     return (
         <AppBar position="static" elevation={0}>
             <Container maxWidth="xl">
@@ -60,6 +68,10 @@ export const Navbar = () => {
                                 <Typography>{page.title}</Typography>
                             </Button>
                         ))}
+                    </Box>
+                    <Box display={"flex"} alignItems={"center"} gap={"12px"} marginLeft={"auto"}>
+                        <Typography variant={"body2"} noWrap>{user?.email ?? user?.name}</Typography>
+                        <Button color={"inherit"} startIcon={<Logout/>} onClick={signOut}>Log out</Button>
                     </Box>
                 </Toolbar>
             </Container>
