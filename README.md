@@ -84,7 +84,7 @@ downloads.
 
 In Auth0, the application must be a *Single Page Application* with `http://localhost:5173` and
 `http://localhost:3000` as callback, logout and web origin URLs, and it must be authorized to access the
-`https://snippet-searcher-api` API.
+`https://snippet-searcher-api` API. Before deploying the UI, add the dev and prod URLs to those three lists.
 
 ## Start working
 

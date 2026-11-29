@@ -91,7 +91,7 @@ export const SnippetDetail = (props: SnippetDetailProps) => {
               </Tooltip>
               <DownloadButton snippetId={id}/>
               {/* la ejecucion interactiva (US10) todavia no esta conectada: por ahora solo cambia el icono */}
-              <Tooltip title={runSnippet ? "Stop run" : "Run"}>
+              <Tooltip title={"Run (not available yet)"}>
                 <IconButton onClick={() => setRunSnippet(!runSnippet)}>
                   {runSnippet ? <StopRounded/> : <PlayArrow/>}
                 </IconButton>
