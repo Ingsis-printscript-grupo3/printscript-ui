@@ -66,6 +66,15 @@ export const SnippetDetail = (props: SnippetDetailProps) => {
     })
   }
 
+  // si el codigo no es valido, el mensaje dice que fallo y en que linea y columna. El editor conserva lo
+  // escrito para corregirlo
+  function handleSaveSnippet() {
+    updateSnippet({id: id, updateSnippet: {content: code}}, {
+      onSuccess: () => createSnackbar('success', "Snippet saved"),
+      onError: (error) => createSnackbar('error', `Could not save the snippet: ${error.message}`),
+    })
+  }
+
   return (
       <Box p={4} minWidth={'60vw'}>
         <Box width={'100%'} p={2} display={'flex'} justifyContent={'flex-end'}>
@@ -103,7 +112,7 @@ export const SnippetDetail = (props: SnippetDetailProps) => {
                 </IconButton>
               </Tooltip>
               {!readOnly && <Tooltip title={"Save changes"}>
-                <IconButton color={"primary"} onClick={() => updateSnippet({id: id, updateSnippet: {content: code}})} disabled={isUpdateSnippetLoading || snippet?.content === code} >
+                <IconButton color={"primary"} onClick={handleSaveSnippet} disabled={isUpdateSnippetLoading || snippet?.content === code} >
                   <Save />
                 </IconButton>
               </Tooltip>}
