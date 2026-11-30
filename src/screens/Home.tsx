@@ -48,7 +48,8 @@ const HomeScreen = () => {
         <SnippetTable loading={isLoading} handleClickSnippet={setSnippetId} snippets={data?.snippets}
                       handleSearchSnippet={handleSearchSnippet}/>
         <Drawer open={!!snippetId} anchor={"right"} onClose={handleCloseModal}>
-          {snippetId && <SnippetDetail handleCloseModal={handleCloseModal} id={snippetId}/>}
+          {/* la key arranca la pantalla de cero con cada snippet: si no, la corrida de uno se veria en el otro */}
+          {snippetId && <SnippetDetail key={snippetId} handleCloseModal={handleCloseModal} id={snippetId}/>}
         </Drawer>
       </>
   )

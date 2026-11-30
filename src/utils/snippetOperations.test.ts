@@ -551,6 +551,26 @@ test('running a test sends inputs and expected outputs and returns what happened
   ]);
 });
 
+test('running a snippet sends every input so far and says when it waits for another', async () => {
+  const result = { outputs: ['Hola'], errors: [], waitingForInput: true, inputPrompt: '' };
+  const requests = recordRequests(200, result);
+
+  const actual = await new HttpSnippetOperations().runSnippet('s1', ['a', 'b']);
+
+  assert.deepEqual(actual, result);
+  assert.deepEqual(requests, [
+    { method: 'POST', url: '/snippets/s1/executions', body: { inputs: ['a', 'b'] } },
+  ]);
+});
+
+test('a snippet that cannot be run fails instead of showing an empty output', async () => {
+  recordRequests(404, { error: 'Snippet not found' });
+  await assert.rejects(() => new HttpSnippetOperations().runSnippet('s1', []), HttpError);
+
+  recordRequests(200, { unexpected: true });
+  await assert.rejects(() => new HttpSnippetOperations().runSnippet('s1', []), /Unexpected response/);
+});
+
 test('a test that cannot be listed, saved, removed or run fails instead of pretending', async () => {
   recordRequests(403, { error: 'Solo el owner puede modificar los tests del snippet' });
   const ops = new HttpSnippetOperations();

@@ -3,6 +3,7 @@ import type {
 } from './snippet.ts';
 import type {PaginatedUsers} from "./users.ts";
 import type {TestCase, TestRunResult} from "../types/TestCase.ts";
+import type {SnippetRun} from "../types/SnippetRun.ts";
 import type {FileType} from "../types/FileType.ts";
 import type {Rule} from "../types/Rule.ts";
 import {apiClient, apiRequest, HttpError} from "./apiClient.ts";
@@ -40,6 +41,8 @@ export interface SnippetOperations {
   downloadSnippet(snippetId: string, version: DownloadVersion): Promise<SnippetFile>;
 
   testSnippet(snippetId: string, testCase: Partial<TestCase>): Promise<TestRunResult>;
+
+  runSnippet(snippetId: string, inputs: string[]): Promise<SnippetRun>;
 
   getFileTypes(): Promise<FileType[]>;
 
@@ -488,6 +491,13 @@ export class HttpSnippetOperations implements SnippetOperations {
       output: testCase.output ?? [],
     });
     if (!response?.status) throw new Error('Unexpected response when running the test');
+    return response;
+  }
+
+  // corre la ultima version guardada con todos los inputs que se escribieron hasta ahora (ADR-012)
+  async runSnippet(snippetId: string, inputs: string[]): Promise<SnippetRun> {
+    const response = await apiClient.post<SnippetRun>(`/snippets/${snippetId}/executions`, {inputs});
+    if (!Array.isArray(response?.outputs)) throw new Error('Unexpected response when running the snippet');
     return response;
   }
 
