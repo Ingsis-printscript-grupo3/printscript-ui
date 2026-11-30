@@ -3,6 +3,7 @@ import {CreateSnippet, DownloadVersion, PaginatedSnippets, Snippet, SnippetFile,
 import {HttpSnippetOperations, SnippetOperations} from "./snippetOperations.ts";
 import {PaginatedUsers} from "./users.ts";
 import {TestCase, TestRunResult} from "../types/TestCase.ts";
+import {SnippetRun} from "../types/SnippetRun.ts";
 import {FileType} from "../types/FileType.ts";
 import {Rule} from "../types/Rule.ts";
 
@@ -97,6 +98,14 @@ export const useRemoveTestCase = (snippetId: string) => {
       {onSuccess: () => queryClient.invalidateQueries(['testCases', snippetId])}
   );
 };
+
+export const useRunSnippet = (snippetId: string) => {
+  const snippetOperations = useSnippetsOperations()
+
+  return useMutation<SnippetRun, Error, string[]>(
+      (inputs) => snippetOperations.runSnippet(snippetId, inputs)
+  )
+}
 
 export const useTestSnippet = (snippetId: string) => {
   const snippetOperations = useSnippetsOperations()

@@ -5,6 +5,7 @@ import {CreateSnippet, PaginatedSnippets, Snippet, UpdateSnippet} from '../snipp
 import autoBind from 'auto-bind'
 import {PaginatedUsers} from "../users.ts";
 import {TestCase, TestRunResult} from "../../types/TestCase.ts";
+import {SnippetRun} from "../../types/SnippetRun.ts";
 import {FileType} from "../../types/FileType.ts";
 import {Rule} from "../../types/Rule.ts";
 
@@ -100,6 +101,13 @@ export class FakeSnippetOperations implements SnippetOperations {
   testSnippet(): Promise<TestRunResult> {
     return new Promise(resolve => {
       setTimeout(() => resolve(this.fakeStore.testSnippet()), DELAY)
+    })
+  }
+
+  // sin backend no hay interprete: devuelve los inputs como si el snippet los imprimiera
+  runSnippet(_snippetId: string, inputs: string[]): Promise<SnippetRun> {
+    return new Promise(resolve => {
+      setTimeout(() => resolve({outputs: inputs, errors: [], waitingForInput: false, inputPrompt: null}), DELAY)
     })
   }
 
