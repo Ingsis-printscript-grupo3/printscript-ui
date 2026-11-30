@@ -444,9 +444,10 @@ export class HttpSnippetOperations implements SnippetOperations {
   }
 
   // si el back rechaza el codigo, el error de apiClient sube con linea y columna para mostrarlo. Antes se
-  // devolvia un texto de prueba que pisaba lo escrito en el editor
+  // devolvia un texto de prueba que pisaba lo escrito en el editor. Formatea snippet-service con las reglas
+  // de formato del usuario; cuelga de /snippets porque esa ruta ya la reparten nginx y el proxy de Vite
   async formatSnippet(snippet: string): Promise<string> {
-    const response = await apiClient.post<{ content?: string }>('/formattings', {
+    const response = await apiClient.post<{ content?: string }>('/snippets/format', {
       language: 'printscript',
       version: '1.1',
       content: snippet,

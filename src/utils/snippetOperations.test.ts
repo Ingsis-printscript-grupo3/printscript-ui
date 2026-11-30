@@ -409,7 +409,7 @@ test('formatting sends the code and returns what the backend formatted', async (
 
   assert.equal(await ops.formatSnippet('let a=1;'), 'let a = 1;\n');
   assert.equal(requests[0].method, 'POST');
-  assert.equal(requests[0].url, '/formattings');
+  assert.equal(requests[0].url, '/snippets/format');
   assert.deepEqual(requests[0].body, { language: 'printscript', version: '1.1', content: 'let a=1;' });
 });
 
