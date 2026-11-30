@@ -113,11 +113,13 @@ export const SnippetDetail = (props: SnippetDetailProps) => {
                 </IconButton>
               </Tooltip>
               {/* TODO: we can implement a live mode*/}
-              <Tooltip title={"Format"}>
+              {/* solo para quien puede editar, como Save: formatea con las reglas de quien lo pide, y las reglas
+                  de un snippet son las de su owner */}
+              {!readOnly && <Tooltip title={"Format"}>
                 <IconButton onClick={handleFormatSnippet} disabled={isFormatLoading}>
                   <ReadMoreIcon />
                 </IconButton>
-              </Tooltip>
+              </Tooltip>}
               {!readOnly && <Tooltip title={"Save changes"}>
                 <IconButton color={"primary"} onClick={handleSaveSnippet} disabled={isUpdateSnippetLoading || snippet?.content === code} >
                   <Save />
