@@ -17,6 +17,7 @@ import {ShareSnippetModal} from "../components/snippet-detail/ShareSnippetModal.
 import {TestSnippetModal} from "../components/snippet-test/TestSnippetModal.tsx";
 import {DownloadButton} from "../components/snippet-detail/DownloadButton.tsx";
 import {SnippetExecution} from "./SnippetExecution.tsx";
+import {useSnippetRun} from "../hooks/useSnippetRun.ts";
 import ReadMoreIcon from '@mui/icons-material/ReadMore';
 import {queryClient} from "../App.tsx";
 import {DeleteConfirmationModal} from "../components/snippet-detail/DeleteConfirmationModal.tsx";
@@ -34,7 +35,6 @@ export const SnippetDetail = (props: SnippetDetailProps) => {
   const [shareModalOppened, setShareModalOppened] = useState(false)
   const [deleteConfirmationModalOpen, setDeleteConfirmationModalOpen] = useState(false)
   const [testModalOpened, setTestModalOpened] = useState(false);
-  const [runSnippet, setRunSnippet] = useState(false);
 
   const {data: snippet, isLoading} = useGetSnippetById(id);
   const {mutate: shareSnippet, isLoading: loadingShare} = useShareSnippet()
@@ -42,6 +42,7 @@ export const SnippetDetail = (props: SnippetDetailProps) => {
   const {createSnackbar} = useSnackbarContext()
   const {mutate: formatSnippet, isLoading: isFormatLoading, data: formatSnippetData} = useFormatSnippet()
   const {mutate: updateSnippet, isLoading: isUpdateSnippetLoading} = useUpdateSnippetById({onSuccess: () => queryClient.invalidateQueries(['snippet', id])})
+  const run = useSnippetRun(id, (error) => createSnackbar('error', `Could not run the snippet: ${error.message}`))
 
   useEffect(() => {
     if (snippet) {
@@ -106,13 +107,12 @@ export const SnippetDetail = (props: SnippetDetailProps) => {
                 </IconButton>
               </Tooltip>
               <DownloadButton snippetId={id}/>
-              {/* la ejecucion interactiva (US10) todavia no esta conectada: por ahora solo cambia el icono */}
-              <Tooltip title={"Run (not available yet)"}>
-                <IconButton onClick={() => setRunSnippet(!runSnippet)}>
-                  {runSnippet ? <StopRounded/> : <PlayArrow/>}
+              {/* US10: corre la ultima version guardada y pide los inputs a medida que hacen falta */}
+              <Tooltip title={run.running ? "Stop run" : "Run"}>
+                <IconButton onClick={run.running ? run.stop : run.start}>
+                  {run.running ? <StopRounded/> : <PlayArrow/>}
                 </IconButton>
               </Tooltip>
-              {/* TODO: we can implement a live mode*/}
               {/* solo para quien puede editar, como Save: formatea con las reglas de quien lo pide, y las reglas
                   de un snippet son las de su owner */}
               {!readOnly && <Tooltip title={"Format"}>
@@ -149,7 +149,9 @@ export const SnippetDetail = (props: SnippetDetailProps) => {
             </Box>
             <Box pt={1} flex={1} marginTop={2}>
               <Alert severity="info">Output</Alert>
-              <SnippetExecution />
+              <Typography variant={"caption"}>Run executes the last saved version of the snippet.</Typography>
+              <SnippetExecution result={run.result} inputs={run.inputs} waitingForInput={run.waitingForInput}
+                                isLoading={run.isLoading} onInput={run.send}/>
             </Box>
           </>
         }

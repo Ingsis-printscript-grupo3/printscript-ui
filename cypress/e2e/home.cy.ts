@@ -14,12 +14,10 @@ describe('Home', () => {
   })
   it('Renders home', () => {
     cy.visit(FRONTEND_URL)
-    /* ==== Generated with Cypress Studio ==== */
     cy.get('.MuiTypography-h6').should('have.text', 'Printscript');
     cy.get('.MuiBox-root > .MuiInputBase-root > .MuiInputBase-input').should('be.visible');
     cy.get('.css-9jay18 > .MuiButton-root').should('be.visible');
     cy.get('.css-jie5ja').click();
-    /* ==== End Cypress Studio ==== */
   })
 
   // You need to have at least 1 snippet in your DB for this test to pass
