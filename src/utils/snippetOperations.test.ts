@@ -569,6 +569,9 @@ test('a snippet that cannot be run fails instead of showing an empty output', as
 
   recordRequests(200, { unexpected: true });
   await assert.rejects(() => new HttpSnippetOperations().runSnippet('s1', []), /Unexpected response/);
+
+  recordRequests(200, { outputs: [], waitingForInput: false });
+  await assert.rejects(() => new HttpSnippetOperations().runSnippet('s1', []), /Unexpected response/);
 });
 
 test('a test that cannot be listed, saved, removed or run fails instead of pretending', async () => {

@@ -2,7 +2,7 @@ import {OutlinedInput} from "@mui/material";
 import {highlight, languages} from "prismjs";
 import Editor from "react-simple-code-editor";
 import {Bòx} from "../components/snippet-table/SnippetBox.tsx";
-import {useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {SnippetRun} from "../types/SnippetRun.ts";
 
 type SnippetExecutionProps = {
@@ -28,7 +28,16 @@ const transcript = (result: SnippetRun | undefined, inputs: string[], waitingFor
 
 export const SnippetExecution = ({result, inputs, waitingForInput, isLoading, onInput}: SnippetExecutionProps) => {
   const [input, setInput] = useState<string>("")
-  const code = isLoading ? "Running..." : transcript(result, inputs, waitingForInput)
+  // mientras corre queda lo que ya se imprimio: al re-ejecutar con un input mas, la salida anterior
+  // no desaparece de golpe
+  const shown = transcript(result, inputs, waitingForInput)
+  const code = isLoading ? (shown ? `${shown}\nRunning...` : "Running...") : shown
+
+  // el campo se deshabilita mientras corre y el navegador le saca el foco: se lo devolvemos en cada pregunta
+  const inputRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (waitingForInput) inputRef.current?.focus()
+  }, [waitingForInput])
 
   const handleEnter = (event: { key: string }) => {
     if (event.key === 'Enter' && waitingForInput) {
@@ -53,7 +62,7 @@ export const SnippetExecution = ({result, inputs, waitingForInput, isLoading, on
               }}
             />
         </Bòx>
-        <OutlinedInput onKeyDown={handleEnter} value={input} onChange={e => setInput(e.target.value)}
+        <OutlinedInput inputRef={inputRef} onKeyDown={handleEnter} value={input} onChange={e => setInput(e.target.value)}
                        disabled={!waitingForInput}
                        placeholder={waitingForInput ? "Type the input and press Enter" : "Press Run to execute the snippet"}
                        fullWidth/>

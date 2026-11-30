@@ -497,7 +497,9 @@ export class HttpSnippetOperations implements SnippetOperations {
   // corre la ultima version guardada con todos los inputs que se escribieron hasta ahora (ADR-012)
   async runSnippet(snippetId: string, inputs: string[]): Promise<SnippetRun> {
     const response = await apiClient.post<SnippetRun>(`/snippets/${snippetId}/executions`, {inputs});
-    if (!Array.isArray(response?.outputs)) throw new Error('Unexpected response when running the snippet');
+    if (!Array.isArray(response?.outputs) || !Array.isArray(response?.errors)) {
+      throw new Error('Unexpected response when running the snippet');
+    }
     return response;
   }
 
