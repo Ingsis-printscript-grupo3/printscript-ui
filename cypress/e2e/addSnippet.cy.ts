@@ -15,7 +15,6 @@ describe('Add snippet tests', () => {
       });
     }).as('postRequest');
 
-    /* ==== Generated with Cypress Studio ==== */
     cy.get('.css-9jay18 > .MuiButton-root').click();
     cy.get('.MuiList-root > [tabindex="0"]').click();
     cy.get('#name').type('Some snippet name');
@@ -38,7 +37,6 @@ describe('Add snippet tests', () => {
       });
     }).as('postRequest');
 
-    /* ==== Generated with Cypress Studio ==== */
     cy.get('[data-testid="upload-file-input"').selectFile("cypress/fixtures/example_ps.ps", {force: true})
 
     cy.get('[data-testid="SaveIcon"]').click();
