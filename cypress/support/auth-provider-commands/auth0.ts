@@ -16,7 +16,8 @@ export function loginViaAuth0Ui(username: string, password: string) {
   )
 
   // Ensure Auth0 has redirected us back to the RWA.
-  cy.url().should('equal', 'http://localhost:3000/')
+  // Compares against baseUrl (FRONTEND_URL) so the login works against any environment, not only localhost:3000.
+  cy.url().should('equal', Cypress.config('baseUrl') + '/')
 }
 
 
