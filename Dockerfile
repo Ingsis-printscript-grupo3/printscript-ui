@@ -1,5 +1,6 @@
 # Stage 1: Build
-FROM node:20-alpine AS build
+# 22, igual que el CI: ahi se corren el lint, los tests y el build que valen para esta imagen
+FROM node:22-alpine AS build
 WORKDIR /app
 
 # Evitar la descarga innecesaria del binario pesado de Cypress en Alpine durante la compilacion
@@ -9,20 +10,15 @@ ENV CYPRESS_INSTALL_BINARY=0
 COPY package.json package-lock.json ./
 RUN npm ci
 
-# Variables de entorno para build de Vite
-ARG VITE_API_URL
+# Vite mete estos valores en el JavaScript al compilar; los pasa el CD como build-args. La URL de la
+# API no va: la UI le pide a su mismo origen, y el proxy de infra reparte las rutas
 ARG VITE_AUTH0_DOMAIN
 ARG VITE_AUTH0_CLIENT_ID
 ARG VITE_AUTH0_AUDIENCE
-ARG BACKEND_URL
-ARG FRONTEND_URL
 
-ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_AUTH0_DOMAIN=$VITE_AUTH0_DOMAIN
 ENV VITE_AUTH0_CLIENT_ID=$VITE_AUTH0_CLIENT_ID
 ENV VITE_AUTH0_AUDIENCE=$VITE_AUTH0_AUDIENCE
-ENV BACKEND_URL=$BACKEND_URL
-ENV FRONTEND_URL=$FRONTEND_URL
 
 # Copiar el codigo fuente y compilar
 COPY . .
