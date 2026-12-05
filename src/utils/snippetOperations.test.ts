@@ -393,15 +393,54 @@ test('HttpSnippetOperations.deleteSnippet calls DELETE and returns id', async ()
   assert.equal(deletedId, 'snippet-to-delete');
 });
 
-test('HttpSnippetOperations rule and helper methods work', async () => {
-  const ops = new HttpSnippetOperations();
+const ruleKinds = [
+  { kind: 'formatting', get: 'getFormatRules', put: 'modifyFormatRule' },
+  { kind: 'linting', get: 'getLintingRules', put: 'modifyLintingRule' },
+] as const;
 
-  const rules = await ops.getFormatRules();
-  assert(rules.length > 0);
+for (const { kind, get, put } of ruleKinds) {
+  test(`${kind} rules come from the backend`, async () => {
+    const saved = [{ id: 'a', name: 'a', isActive: true, value: null }];
+    const requests = recordRequests(200, saved);
 
-  const lintRules = await ops.getLintingRules();
-  assert(lintRules.length > 0);
-});
+    assert.deepEqual(await new HttpSnippetOperations()[get](), saved);
+    assert.deepEqual(requests, [{ method: 'GET', url: `/rules/${kind}`, body: undefined }]);
+  });
+
+  test(`saving ${kind} rules returns what the backend saved, not what was sent`, async () => {
+    const saved = [{ id: 'a', name: 'a', isActive: false, value: null }];
+    const sent = [{ id: 'a', name: 'a', isActive: true, value: null }];
+    const requests = recordRequests(200, saved);
+
+    assert.deepEqual(await new HttpSnippetOperations()[put](sent), saved);
+    assert.equal(requests[0].method, 'PUT');
+    assert.equal(requests[0].url, `/rules/${kind}`);
+    assert.deepEqual(requests[0].body, sent);
+  });
+
+  test(`${kind} rules the backend rejects fail with its reason instead of looking saved`, async () => {
+    recordRequests(400, { error: "Las reglas 'if-brace-same-line' y 'if-brace-below-line' son incompatibles" });
+
+    await assert.rejects(
+      () => new HttpSnippetOperations()[put]([{ id: 'x', name: 'x', isActive: true }]),
+      (err: unknown) => {
+        assert(err instanceof HttpError);
+        assert.equal(err.status, 400);
+        assert.equal(err.message, "Las reglas 'if-brace-same-line' y 'if-brace-below-line' son incompatibles");
+        return true;
+      }
+    );
+  });
+
+  test(`${kind} rules that cannot be loaded fail instead of showing an invented list`, async () => {
+    recordRequests(502, { error: 'printscript-service no responde' });
+    await assert.rejects(() => new HttpSnippetOperations()[get](), /printscript-service no responde/);
+
+    recordRequests(200, { unexpected: true });
+    await assert.rejects(() => new HttpSnippetOperations()[get](), /Unexpected response/);
+    await assert.rejects(() => new HttpSnippetOperations()[put]([]), /Unexpected response/);
+  });
+}
 
 test('formatting sends the code and returns what the backend formatted', async () => {
   const requests = recordRequests(200, { content: 'let a = 1;\n' });
