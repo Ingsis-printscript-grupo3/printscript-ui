@@ -11,13 +11,20 @@ import {
 import {useGetLintingRules, useModifyLintingRules} from "../../utils/queries.tsx";
 import {queryClient} from "../../App.tsx";
 import {Rule} from "../../types/Rule.ts";
+import {useSnackbarContext} from "../../contexts/snackbarContext.tsx";
 
 const LintingRulesList = () => {
   const [rules, setRules] = useState<Rule[] | undefined>([]);
+  const {createSnackbar} = useSnackbarContext();
 
-  const {data, isLoading} = useGetLintingRules();
-  const {mutateAsync, isLoading: isLoadingMutate} = useModifyLintingRules({
-    onSuccess: () => queryClient.invalidateQueries('lintingRules')
+  const {data, isLoading, error, refetch} = useGetLintingRules();
+  // si el back rechaza las reglas no se guardo ninguna: se avisa por que y se vuelve a mostrar lo guardado
+  const {mutate, isLoading: isLoadingMutate} = useModifyLintingRules({
+    onSuccess: () => queryClient.invalidateQueries('lintingRules'),
+    onError: (saveError) => {
+      createSnackbar('error', `Could not save the linting rules: ${saveError.message}`);
+      refetch().then(result => setRules(result.data));
+    },
   })
 
   useEffect(() => {
@@ -57,6 +64,7 @@ const LintingRulesList = () => {
       <List sx={{ width: '100%', bgcolor: 'background.paper' }}>
         {
           isLoading || isLoadingMutate ?  <Typography style={{height: 80}}>Loading...</Typography> :
+          error ? <Typography color="error">Could not load the rules: {error.message}</Typography> :
           rules?.map((rule) => {
           return (
             <ListItem
@@ -88,7 +96,7 @@ const LintingRulesList = () => {
           )
         })}
       </List>
-      <Button disabled={isLoading} variant={"contained"} onClick={() => mutateAsync(rules ?? [])}>Save</Button>
+      <Button disabled={isLoading || !data || !!error} variant={"contained"} onClick={() => mutate(rules ?? [])}>Save</Button>
     </Card>
 
   );
