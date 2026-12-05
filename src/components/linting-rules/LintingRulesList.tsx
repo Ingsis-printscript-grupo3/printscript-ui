@@ -23,7 +23,8 @@ const LintingRulesList = () => {
     onSuccess: () => queryClient.invalidateQueries('lintingRules'),
     onError: (saveError) => {
       createSnackbar('error', `Could not save the linting rules: ${saveError.message}`);
-      refetch().then(result => setRules(result.data));
+      // se devuelve la promesa: react-query la espera y "Loading..." cubre el refetch, como en onSuccess
+      return refetch().then(result => setRules(result.data));
     },
   })
 
@@ -96,7 +97,7 @@ const LintingRulesList = () => {
           )
         })}
       </List>
-      <Button disabled={isLoading || !data || !!error} variant={"contained"} onClick={() => mutate(rules ?? [])}>Save</Button>
+      <Button disabled={isLoading || isLoadingMutate || !data || !!error} variant={"contained"} onClick={() => mutate(rules ?? [])}>Save</Button>
     </Card>
 
   );
