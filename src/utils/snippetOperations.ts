@@ -90,69 +90,15 @@ export interface UpdateSnippetRequestDto {
   content?: string;
 }
 
-const INITIAL_FORMATTING_RULES: Rule[] = [
-  {
-    id: '1',
-    name: "indentation",
-    isActive: true,
-    value: 3,
-  },
-  {
-    id: '2',
-    name: "open-if-block-on-same-line",
-    isActive: false,
-  },
-  {
-    id: '3',
-    name: "max-line-length",
-    isActive: true,
-    value: 100,
-  },
-  {
-    id: '4',
-    name: "no-trailing-spaces",
-    isActive: false,
-    value: null,
-  },
-  {
-    id: '5',
-    name: "no-multiple-empty-lines",
-    isActive: false,
-    value: null,
-  },
-];
-
-const INITIAL_LINTING_RULES: Rule[] = [
-  {
-    id: '1',
-    name: "no-expressions-in-print-line",
-    isActive: true,
-    value: null,
-  },
-  {
-    id: '2',
-    name: "no-unused-vars",
-    isActive: true,
-    value: null,
-  },
-  {
-    id: '3',
-    name: "no-undef-vars",
-    isActive: false,
-    value: null,
-  },
-  {
-    id: '4',
-    name: "no-unused-params",
-    isActive: false,
-    value: null,
-  },
-];
-
 function fileNameOf(disposition: string | null): string {
   const encoded = disposition?.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
   if (encoded) return decodeURIComponent(encoded);
   return disposition?.match(/filename="([^"]*)"/i)?.[1] || 'snippet';
+}
+
+function rulesFrom(response: unknown): Rule[] {
+  if (!Array.isArray(response)) throw new Error('Unexpected response from /rules');
+  return response as Rule[];
 }
 
 function getDefaultVersionForLanguage(language?: string): string {
@@ -199,9 +145,6 @@ function mapResponseToSnippet(
 }
 
 export class HttpSnippetOperations implements SnippetOperations {
-  private formattingRules: Rule[] = [...INITIAL_FORMATTING_RULES];
-  private lintingRules: Rule[] = [...INITIAL_LINTING_RULES];
-
   constructor() {
     autoBind(this);
   }
@@ -392,58 +335,23 @@ export class HttpSnippetOperations implements SnippetOperations {
     return response.map((snippet) => String(snippet.id));
   }
 
+  // las reglas son las guardadas en el back, que son las que usa Format. Sin respaldo: si el GET falla se
+  // muestra el error en vez de una lista inventada, y si el PUT falla (un par incompatible, un valor fuera
+  // de rango, una regla que no existe) sube el mensaje del back en vez de dar por guardado lo que no se guardo
   async getFormatRules(): Promise<Rule[]> {
-    try {
-      const response = await apiClient.get<Rule[]>('/rules/formatting');
-      if (Array.isArray(response)) {
-        this.formattingRules = response;
-        return response;
-      }
-    } catch {
-      // fallback
-    }
-    return this.formattingRules;
+    return rulesFrom(await apiClient.get<Rule[]>('/rules/formatting'));
   }
 
   async modifyFormatRule(newRules: Rule[]): Promise<Rule[]> {
-    try {
-      const response = await apiClient.put<Rule[]>('/rules/formatting', newRules);
-      if (Array.isArray(response)) {
-        this.formattingRules = response;
-        return response;
-      }
-    } catch {
-      // fallback
-    }
-    this.formattingRules = newRules;
-    return newRules;
+    return rulesFrom(await apiClient.put<Rule[]>('/rules/formatting', newRules));
   }
 
   async getLintingRules(): Promise<Rule[]> {
-    try {
-      const response = await apiClient.get<Rule[]>('/rules/linting');
-      if (Array.isArray(response)) {
-        this.lintingRules = response;
-        return response;
-      }
-    } catch {
-      // fallback
-    }
-    return this.lintingRules;
+    return rulesFrom(await apiClient.get<Rule[]>('/rules/linting'));
   }
 
   async modifyLintingRule(newRules: Rule[]): Promise<Rule[]> {
-    try {
-      const response = await apiClient.put<Rule[]>('/rules/linting', newRules);
-      if (Array.isArray(response)) {
-        this.lintingRules = response;
-        return response;
-      }
-    } catch {
-      // fallback
-    }
-    this.lintingRules = newRules;
-    return newRules;
+    return rulesFrom(await apiClient.put<Rule[]>('/rules/linting', newRules));
   }
 
   // si el back rechaza el codigo, el error de apiClient sube con linea y columna para mostrarlo. Antes se

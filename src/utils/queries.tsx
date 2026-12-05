@@ -122,12 +122,12 @@ export const useGetFormatRules = () => {
   return useQuery<Rule[], Error>('formatRules', () => snippetOperations.getFormatRules());
 }
 
-export const useModifyFormatRules = ({onSuccess}: {onSuccess: () => void}) => {
+export const useModifyFormatRules = ({onSuccess, onError}: {onSuccess: () => void, onError?: (error: Error) => void}) => {
   const snippetOperations = useSnippetsOperations()
 
   return useMutation<Rule[], Error, Rule[]>(
       rule => snippetOperations.modifyFormatRule(rule),
-      {onSuccess}
+      {onSuccess, onError}
   );
 }
 
@@ -139,12 +139,12 @@ export const useGetLintingRules = () => {
 }
 
 
-export const useModifyLintingRules = ({onSuccess}: {onSuccess: () => void}) => {
+export const useModifyLintingRules = ({onSuccess, onError}: {onSuccess: () => void, onError?: (error: Error) => void}) => {
   const snippetOperations = useSnippetsOperations()
 
   return useMutation<Rule[], Error, Rule[]>(
       rule => snippetOperations.modifyLintingRule(rule),
-      {onSuccess}
+      {onSuccess, onError}
   );
 }
 
